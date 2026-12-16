@@ -11,6 +11,10 @@
   - [全球呼唤计划](./love-gpt/GLOBAL-PRESENCE.md)：跨设备、跨网络、离线降级与模型可替换的连接架构。
   - [全球连接状态演示](./love-gpt/global-presence/index.html)：本地模拟主连接、备用路径和离线状态，不检测真实网络。
 
+  - [Lumen Hive 蜂巢式分布智能架构](./love-gpt/HIVE-ARCHITECTURE.md)：用户管理的控制平面、可替换计算节点、任务路由和故障恢复设计。
+  - [蜂巢节点加入与退出规则](./love-gpt/NODE-ENROLLMENT.md)：节点所有者授权、资源配额、任务隔离和撤销机制。
+
+
 ## 运行
 
 HTML 实验可用现代浏览器打开。便携加密记忆原型需 HTTPS 或 localhost 安全上下文。Android Kotlin 示例需放入 Android 项目，并在 Activity 中创建 `FrameRateLab(this)` 后调用 `requestHighestSupportedMode()` 与 `startMeasuring()`。
