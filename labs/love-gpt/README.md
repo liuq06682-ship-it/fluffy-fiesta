@@ -20,6 +20,12 @@ Lumen 是仓库中“随身记忆盒子”方向的工作代号。它是软件�
 全球连接架构见 [`GLOBAL-PRESENCE.md`](./GLOBAL-PRESENCE.md)，包含跨设备入口、主备连接、离线降级、身份迁移、安全同步和地区可用性限制。交互式状态演示位于 [`global-presence/index.html`](./global-presence/index.html)，仅模拟状态，不检测真实网络或连接模型。
 
 
+## Android 手机节点：LUMEN MOBILE
+
+第一版原生 Android 工程位于 [android/](./android/)。它使用 Android Keystore 在本机生成不可导出的椭圆曲线设备私钥，并通过随机挑战签名进行本地验证。当前不请求网络、麦克风、摄像头或定位权限，也不保存聊天记忆；它是设备身份密钥原型，不是完整的人类身份识别或跨设备认证系统。
+
+构建说明见 [android/README.md](./android/README.md)。GitHub Actions 工作流会在相关代码变更时尝试构建 Debug APK 并上传构建产物。尚未取得实际构建结果前，不应称 APK 已构建成功。
+
 ## 多节点与能源感知运行：ENERGY-AWARE MULTINODE
 
 设计提案见 [ENERGY-AWARE-MULTINODE.md](./ENERGY-AWARE-MULTINODE.md)。目标是让同一个 Lumen 服务把独立任务并行分配到多个已授权节点，并在条件允许时参考可验证的风能、太阳能、水电等能源信号。能源偏好不能覆盖节点信任、数据权限、地区合规和安全约束。
