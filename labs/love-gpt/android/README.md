@@ -12,7 +12,8 @@ This is the second native Android prototype for the Lumen phone node. It uses th
 - Signs each demo task envelope with the device key.
 - Executes the local status task on a single background worker.
 - Stores up to 50 task records locally in app-private SharedPreferences.
-- Requests no network, microphone, camera, contacts, or location permissions.
+- Requests INTERNET and ACCESS_NETWORK_STATE only for a user-triggered HTTPS connectivity check; does not request microphone, camera, contacts, or location permissions.
+- Makes a manual HTTPS GET to Cloudflare's public trace endpoint after the user taps the connectivity button; it does not send local tasks, private keys, or memory.
 
 ## Build
 
@@ -40,9 +41,9 @@ The debug APK is generated at:
 
 ## Important limitations
 
-This is still a local prototype, not a global network client. It does not connect to other devices, synchronize memory, call an AI model, listen in the background, or run a persistent background service. The task runner only accepts the built-in `LOCAL_STATUS` task; it does not execute arbitrary code or remote commands.
+This is still a connectivity-test prototype, not a Lumen backend or global network client. The HTTPS check only confirms access to a public connectivity endpoint. It does not connect to other devices, synchronize memory, call an AI model, listen in the background, or run a persistent background service. The task runner only accepts the built-in `LOCAL_STATUS` task; it does not execute arbitrary code or remote commands.
 
-Task records are stored in app-private preferences but are not encrypted in this version. Do not store passwords, verification codes, financial data, or sensitive personal content here. The task signature demonstrates that this app installation can use its device key; it does not prove a human user's identity. First-time enrollment with a trusted service and explicit device-owner approval will be required before network access is added.
+Task records are stored in app-private preferences but are not encrypted in this version. Do not store passwords, verification codes, financial data, or sensitive personal content here. The task signature demonstrates that this app installation can use its device key; it does not prove a human user's identity. First-time enrollment with a trusted Lumen service and explicit device-owner approval will be required before device-to-device or AI-backend communication is added.
 
 The key is associated with this app installation; uninstalling the app or resetting device security may make the key unavailable. This prototype has not yet undergone an independent security audit.
 
