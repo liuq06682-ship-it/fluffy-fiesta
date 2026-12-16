@@ -199,6 +199,31 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun verifyTaskSignature(task: JSONObject): Boolean {
+        return try {
+            val id = task.getString("id")
+            val type = task.getString("type")
+            val createdAt = task.getLong("createdAt")
+            val payload = task.getString("payload")
+            val signatureHex = task.getString("signature")
+            if (type != "LOCAL_STATUS" || signatureHex.isBlank() ||
+                signatureHex.length % 2 != 0 || signatureHex.any { it !in "0123456789abcdefABCDEF" }
+            ) return false
+
+            val signatureBytes = signatureHex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+            val canonical = "$type|$id|$createdAt|$payload"
+            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            val publicKey = keyStore.getCertificate(alias)?.publicKey ?: return false
+            Signature.getInstance("SHA256withECDSA").run {
+                initVerify(publicKey)
+                update(canonical.toByteArray(Charsets.UTF_8))
+                verify(signatureBytes)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun runPendingTasks() {
         val snapshot = readTasks()
         val pending = (0 until snapshot.length()).mapNotNull { index ->
@@ -210,24 +235,32 @@ class MainActivity : Activity() {
             return
         }
 
-        status.text = "正在本机执行 ${pending.size} 个任务……"
+        status.text = "正在验证并执行 ${pending.size} 个本地任务……"
         worker.execute {
+            var completed = 0
+            var rejected = 0
             pending.forEach { task ->
                 val id = task.optString("id")
-                updateTaskStatus(id, "RUNNING", "")
-                val result = try {
-                    // Strict allow-list: this prototype never evaluates user-supplied code.
-                    when (task.optString("type")) {
-                        "LOCAL_STATUS" -> "本机节点正常；本地任务引擎可用。"
-                        else -> "拒绝执行：未知任务类型。"
+                if (!verifyTaskSignature(task)) {
+                    updateTaskStatus(id, "REJECTED", "签名验证失败或任务内容已改变，已拒绝执行。")
+                    rejected++
+                } else {
+                    updateTaskStatus(id, "RUNNING", "")
+                    val result = try {
+                        // Strict allow-list: this prototype never evaluates user-supplied code.
+                        when (task.optString("type")) {
+                            "LOCAL_STATUS" -> "本机节点正常；签名验证通过；本地任务引擎可用。"
+                            else -> "拒绝执行：未知任务类型。"
+                        }
+                    } catch (error: Exception) {
+                        "任务失败：${error.javaClass.simpleName}"
                     }
-                } catch (error: Exception) {
-                    "任务失败：${error.javaClass.simpleName}"
+                    updateTaskStatus(id, "DONE", result)
+                    completed++
                 }
-                updateTaskStatus(id, "DONE", result)
             }
             runOnUiThread {
-                status.text = "本地任务执行完成。任务没有离开这台手机。"
+                status.text = "本地任务处理完成：成功 ${completed} 个，拒绝 ${rejected} 个。任务没有离开这台手机。"
                 refreshUi()
             }
         }
