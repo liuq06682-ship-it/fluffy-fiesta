@@ -19,6 +19,17 @@ Lumen 是仓库中“随身记忆盒子”方向的工作代号。它是软件�
 
 全球连接架构见 [`GLOBAL-PRESENCE.md`](./GLOBAL-PRESENCE.md)，包含跨设备入口、主备连接、离线降级、身份迁移、安全同步和地区可用性限制。交互式状态演示位于 [`global-presence/index.html`](./global-presence/index.html)，仅模拟状态，不检测真实网络或连接模型。
 
+
+## 全球物理接入：GLOBAL EMBODIMENT
+
+跨设备、跨公共终端的接入研究现已拆分为三个设计文档：
+
+- [GLOBAL ACCESS PROTOCOL](./GLOBAL-ACCESS-PROTOCOL.md)：全球设备呼叫流程、短期会话和身份验证接口草案。
+- [PUBLIC DEVICE GATEWAY](./PUBLIC-DEVICE-GATEWAY.md)：智能服务亭、公共屏幕、语音终端和经授权摄像头的接入规范。
+- [UNIVERSAL IDENTITY](./UNIVERSAL-IDENTITY.md)：跨设备身份、记忆访问分级、密钥恢复和设备撤销。
+
+这些文件是工程设计草案，不代表真实公共设施已经接入。现实部署必须由设备所有者或运营方授权，并完成隐私、安全和法律评估。
+
 ## 便携核心：PORTABLE CORE
 
 架构说明见 [`PORTABLE-CORE.md`](./PORTABLE-CORE.md)，可运行原型位于 [`portable-core/index.html`](./portable-core/index.html)。
