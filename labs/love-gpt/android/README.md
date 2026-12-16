@@ -1,8 +1,8 @@
-# Lumen Android · Phone Node 0.2
+# Lumen Android · Phone Node 0.3
 
-This is the second native Android prototype for the Lumen phone node. It uses the separate package ID `com.lumen.mobile.next` so it can be installed alongside the original 0.1 app without uninstalling it.
+This is the third native Android prototype for the Lumen phone node. Android versionCode is 3 and versionName is 0.3.0. The package ID remains `com.lumen.mobile.next` so it can coexist with the original 0.1 app and the already-installed 0.2 preview. It uses the separate package ID `com.lumen.mobile.next` so it can be installed alongside the original 0.1 app without uninstalling it.
 
-## Included in 0.2
+## Included in 0.3
 
 - Creates or reuses an EC P-256 device key pair in Android Keystore.
 - Keeps the private key non-exportable through the platform keystore API.
@@ -50,6 +50,6 @@ The key is associated with this app installation; uninstalling the app or resett
 
 ## Important: installing beside 0.1
 
-The original 0.1 APK was signed by a temporary GitHub Actions debug key. That signing private key was not retained, so a later build cannot be signed as an in-place update. The 0.2 preview therefore uses a separate Android package ID and installs as **Lumen 0.2** beside the original **Lumen** app. Keep 0.1 installed; its Android Keystore identity remains in that app installation. The 0.2 preview has its own separate Android Keystore identity. Do not uninstall 0.1 if you want to preserve its original key.
+The original 0.1 APK was signed by a temporary GitHub Actions debug key. That signing private key was not retained, so a later build cannot be signed as an in-place update. The 0.3 preview therefore uses a separate Android package ID and installs as **Lumen 0.3** beside the original **Lumen** app. Keep 0.1 installed; its Android Keystore identity remains in that app installation. The 0.3 preview has its own separate Android Keystore identity. Do not uninstall 0.1 if you want to preserve its original key.
 
 This is a preservation workaround, not a migration of the original private key. The two apps do not share their private keys or app-private data.
