@@ -1,6 +1,6 @@
 # Lumen Android · Phone Node 0.4
 
-This is the fourth native Android prototype for the Lumen phone node. Android versionCode is 4 and versionName is 0.4.0. The package ID is `com.lumen.mobile.v03`, retained so this preview can be installed alongside earlier preview packages without replacing them.
+This is the fourth native Android prototype for the Lumen phone node. Android versionCode is 4 and versionName is 0.4.0. The package ID is `com.lumen.mobile.v04`, intentionally distinct from the 0.3 package so this preview can be installed alongside it without a signing-key conflict.
 
 ## Included in 0.4
 
@@ -37,4 +37,4 @@ The app requests only INTERNET and ACCESS_NETWORK_STATE. It does not request mic
 
 This is a local-device prototype, not a production backend or global network client. It does not synchronize devices or memory, call an AI model, listen in the background, run a persistent background service, or access public cameras or third-party devices. The HTTPS check only verifies access to a public connectivity endpoint. Task signatures prove integrity relative to this installation's public key; they do not prove a human identity. Trusted enrollment, explicit device-owner approval, a stable release signing key, encrypted local storage, and independent security review are still required before production use.
 
-The debug APK is a preview build, not a Play Store release. The package ID remains unchanged from the 0.3 preview so Android can treat it as an update only if the signing certificate also matches. GitHub Actions debug signing keys may be ephemeral; if Android reports a signature conflict, keep the old app installed and install this build side-by-side only after assigning a new package ID. Never uninstall an app whose local data or Keystore key you need to preserve.
+The debug APK is a preview build, not a Play Store release. The package ID is intentionally different from 0.3 because GitHub Actions debug signing keys may be ephemeral. This avoids asking Android to replace an app signed by a different key; install Lumen 0.4 alongside 0.3 and keep the old app until the new one has been tested. Never uninstall an app whose local data or Keystore key you need to preserve.
