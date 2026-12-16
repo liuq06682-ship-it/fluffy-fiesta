@@ -9,15 +9,28 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import java.security.KeyPairGenerator
 import java.security.KeyStore
-import java.security.Signature
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.security.Signature
+import java.util.UUID
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
+/**
+ * Lumen Mobile 0.2: local-only task node.
+ * Tasks are a small allow-listed set; no arbitrary code execution or network access.
+ */
 class MainActivity : Activity() {
     private val alias = "lumen.device.identity.v1"
+    private val prefs by lazy { getSharedPreferences("lumen_node", Context.MODE_PRIVATE) }
     private lateinit var status: TextView
+    private lateinit var taskView: TextView
+    private val worker: ExecutorService = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,75 +41,204 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val intro = TextView(this).apply {
-            text = "手机节点 · 第一阶段\n\n本版本只在本机创建设备身份密钥，并进行本地签名验证。不会联网，也不会申请麦克风、摄像头或定位权限。"
+            text = "手机节点 · 第二阶段\n\n本版本保留本机身份密钥，并加入本地任务队列。任务只在本机执行，不联网、不执行任意代码，也不申请麦克风、摄像头或定位权限。"
             textSize = 16f
             setPadding(0, 20, 0, 20)
         }
-        status = TextView(this).apply {
-            text = "状态：尚未创建本机身份"
-            textSize = 15f
-            setPadding(0, 16, 0, 16)
+        val identityButton = Button(this).apply {
+            text = "检查本机身份与签名"
+            setOnClickListener { checkIdentity() }
         }
-        val createButton = Button(this).apply {
-            text = "创建 / 检查本机身份"
-            setOnClickListener { createOrCheckIdentity() }
+        val addTaskButton = Button(this).apply {
+            text = "添加一个本地演示任务"
+            setOnClickListener { addDemoTask() }
+        }
+        val runTaskButton = Button(this).apply {
+            text = "执行待处理任务"
+            setOnClickListener { runPendingTasks() }
+        }
+        status = TextView(this).apply {
+            textSize = 15f
+            setPadding(0, 16, 0, 12)
+        }
+        taskView = TextView(this).apply {
+            textSize = 14f
+            setPadding(0, 12, 0, 12)
         }
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 36, 24, 24)
             addView(title)
             addView(intro)
-            addView(createButton)
+            addView(identityButton)
+            addView(addTaskButton)
+            addView(runTaskButton)
             addView(status)
+            addView(taskView)
         }
         setContentView(ScrollView(this).apply { addView(layout) })
+        refreshUi()
     }
 
-    private fun createOrCheckIdentity() {
+    private fun ensureIdentityKey() {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (keyStore.containsAlias(alias)) return
+
+        val generator = KeyPairGenerator.getInstance(
+            KeyProperties.KEY_ALGORITHM_EC,
+            "AndroidKeyStore"
+        )
+        val spec = KeyGenParameterSpec.Builder(
+            alias,
+            KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
+        )
+            .setAlgorithmParameterSpec(java.security.spec.ECGenParameterSpec("secp256r1"))
+            .setDigests(KeyProperties.DIGEST_SHA256)
+            .setUserAuthenticationRequired(false)
+            .build()
+        generator.initialize(spec)
+        generator.generateKeyPair()
+    }
+
+    private fun signText(value: String): ByteArray {
+        ensureIdentityKey()
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val privateKey = keyStore.getKey(alias, null) as java.security.PrivateKey
+        return Signature.getInstance("SHA256withECDSA").run {
+            initSign(privateKey)
+            update(value.toByteArray(Charsets.UTF_8))
+            sign()
+        }
+    }
+
+    private fun checkIdentity() {
         try {
+            ensureIdentityKey()
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            if (!keyStore.containsAlias(alias)) {
-                val generator = KeyPairGenerator.getInstance(
-                    KeyProperties.KEY_ALGORITHM_EC,
-                    "AndroidKeyStore"
-                )
-                val spec = KeyGenParameterSpec.Builder(
-                    alias,
-                    KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
-                )
-                    .setAlgorithmParameterSpec(java.security.spec.ECGenParameterSpec("secp256r1"))
-                    .setDigests(KeyProperties.DIGEST_SHA256)
-                    .setUserAuthenticationRequired(false)
-                    .build()
-                generator.initialize(spec)
-                generator.generateKeyPair()
-            }
-
-            val publicKey = keyStore.getCertificate(alias).publicKey
+            val certificate = keyStore.getCertificate(alias)
             val challenge = ByteArray(32).also { SecureRandom().nextBytes(it) }
-
             val signer = Signature.getInstance("SHA256withECDSA")
             signer.initSign(keyStore.getKey(alias, null) as java.security.PrivateKey)
             signer.update(challenge)
             val signed = signer.sign()
-
             val verifier = Signature.getInstance("SHA256withECDSA")
-            verifier.initVerify(publicKey)
+            verifier.initVerify(certificate.publicKey)
             verifier.update(challenge)
             val valid = verifier.verify(signed)
-
             val fingerprint = MessageDigest.getInstance("SHA-256")
-                .digest(publicKey.encoded)
+                .digest(certificate.publicKey.encoded)
                 .take(12)
                 .joinToString(":") { "%02X".format(it) }
-
             status.text = if (valid) {
-                "状态：本机身份密钥已就绪\n\n本地挑战签名验证：成功\n设备公钥指纹：\n$fingerprint\n\n私钥由 Android Keystore 管理，不会导出。"
+                "身份状态：已就绪\n本地随机挑战签名：成功\n设备公钥指纹：\n$fingerprint\n私钥由 Android Keystore 管理。"
             } else {
-                "状态：本地签名验证失败，请勿继续使用。"
+                "身份验证失败，请停止使用并检查设备。"
             }
         } catch (error: Exception) {
-            status.text = "初始化失败：${error.javaClass.simpleName}\n${error.message ?: "无详细信息"}"
+            status.text = "身份检查失败：${error.javaClass.simpleName}：${error.message ?: "无详细信息"}"
         }
+    }
+
+    private fun addDemoTask() {
+        val id = UUID.randomUUID().toString()
+        val created = System.currentTimeMillis()
+        val payload = "Lumen local node ready"
+        val canonical = "LOCAL_STATUS|$id|$created|$payload"
+        try {
+            val signature = signText(canonical)
+            val record = JSONObject().apply {
+                put("id", id)
+                put("type", "LOCAL_STATUS")
+                put("payload", payload)
+                put("createdAt", created)
+                put("status", "PENDING")
+                put("signature", signature.joinToString("") { "%02x".format(it) })
+            }
+            val tasks = readTasks()
+            tasks.put(record)
+            saveTasks(tasks)
+            status.text = "已添加任务：${id.take(8)}\n任务签名已由本机身份密钥生成。"
+            refreshUi()
+        } catch (error: Exception) {
+            status.text = "添加任务失败：${error.javaClass.simpleName}：${error.message ?: "无详细信息"}"
+        }
+    }
+
+    private fun runPendingTasks() {
+        val snapshot = readTasks()
+        val pending = (0 until snapshot.length()).mapNotNull { index ->
+            snapshot.optJSONObject(index)?.takeIf { it.optString("status") == "PENDING" }
+        }
+        if (pending.isEmpty()) {
+            status.text = "目前没有待处理任务。"
+            refreshUi()
+            return
+        }
+
+        status.text = "正在本机执行 ${pending.size} 个任务……"
+        worker.execute {
+            pending.forEach { task ->
+                val id = task.optString("id")
+                updateTaskStatus(id, "RUNNING", "")
+                val result = try {
+                    // Strict allow-list: this prototype never evaluates user-supplied code.
+                    when (task.optString("type")) {
+                        "LOCAL_STATUS" -> "本机节点正常；本地任务引擎可用。"
+                        else -> "拒绝执行：未知任务类型。"
+                    }
+                } catch (error: Exception) {
+                    "任务失败：${error.javaClass.simpleName}"
+                }
+                updateTaskStatus(id, "DONE", result)
+            }
+            runOnUiThread {
+                status.text = "本地任务执行完成。任务没有离开这台手机。"
+                refreshUi()
+            }
+        }
+    }
+
+    private fun updateTaskStatus(id: String, newStatus: String, result: String) {
+        val tasks = readTasks()
+        for (index in 0 until tasks.length()) {
+            val task = tasks.optJSONObject(index) ?: continue
+            if (task.optString("id") == id) {
+                task.put("status", newStatus)
+                if (result.isNotEmpty()) task.put("result", result)
+                break
+            }
+        }
+        saveTasks(tasks)
+    }
+
+    private fun readTasks(): JSONArray = try {
+        JSONArray(prefs.getString("tasks", "[]") ?: "[]")
+    } catch (_: Exception) {
+        JSONArray()
+    }
+
+    private fun saveTasks(tasks: JSONArray) {
+        // Keep the latest 50 records to bound local storage.
+        val bounded = JSONArray()
+        val start = (tasks.length() - 50).coerceAtLeast(0)
+        for (index in start until tasks.length()) bounded.put(tasks.get(index))
+        prefs.edit().putString("tasks", bounded.toString()).apply()
+    }
+
+    private fun refreshUi() {
+        val tasks = readTasks()
+        val lines = (0 until tasks.length()).mapNotNull { index ->
+            val task = tasks.optJSONObject(index) ?: return@mapNotNull null
+            val id = task.optString("id").take(8)
+            val result = task.optString("result")
+            "${task.optString("status")} · $id" + if (result.isNotBlank()) "\n  $result" else ""
+        }
+        taskView.text = "本地任务记录（最多保留 50 条）\n" +
+            if (lines.isEmpty()) "暂无任务" else lines.reversed().joinToString("\n\n")
+    }
+
+    override fun onDestroy() {
+        worker.shutdownNow()
+        super.onDestroy()
     }
 }
