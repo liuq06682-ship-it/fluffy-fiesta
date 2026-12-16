@@ -8,6 +8,8 @@
 - `love-gpt/`：**LOVE GPT · Lumen**，包含 [最高层级研究章程](./love-gpt/THE-BRIGHTEST-LIGHT.md)、[生活状态与偏好研究](./love-gpt/LIFE-AND-EMOTION-MODEL.md)、[现实世界连接章程](./love-gpt/REAL-WORLD-PRESENCE.md) 和 [便携核心架构](./love-gpt/PORTABLE-CORE.md)。
   - [现实世界连接控制台](./love-gpt/real-world-presence/index.html)：本地权限与运行模式演示，不访问传感器或硬件。
   - [便携加密记忆盒子](./love-gpt/portable-core/index.html)：Web Crypto 加密本地记忆、加密 JSON 备份与手动迁移原型。
+  - [全球呼唤计划](./love-gpt/GLOBAL-PRESENCE.md)：跨设备、跨网络、离线降级与模型可替换的连接架构。
+  - [全球连接状态演示](./love-gpt/global-presence/index.html)：本地模拟主连接、备用路径和离线状态，不检测真实网络。
 
 ## 运行
 
