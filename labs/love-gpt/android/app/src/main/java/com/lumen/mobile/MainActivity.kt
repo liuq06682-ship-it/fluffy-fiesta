@@ -18,6 +18,8 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.Signature
 import java.util.UUID
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -41,13 +43,17 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val intro = TextView(this).apply {
-            text = "手机节点 · 第二阶段\n\n本版本保留本机身份密钥，并加入本地任务队列。任务只在本机执行，不联网、不执行任意代码，也不申请麦克风、摄像头或定位权限。"
+            text = "手机节点 · 第二阶段\n\n本版本保留本机身份密钥和本地任务队列。新增手动 HTTPS 网络连通性检测；不会上传本地任务，也不申请麦克风、摄像头或定位权限。"
             textSize = 16f
             setPadding(0, 20, 0, 20)
         }
         val identityButton = Button(this).apply {
             text = "检查本机身份与签名"
             setOnClickListener { checkIdentity() }
+        }
+        val networkButton = Button(this).apply {
+            text = "测试互联网 HTTPS 连接"
+            setOnClickListener { testInternetConnection() }
         }
         val addTaskButton = Button(this).apply {
             text = "添加一个本地演示任务"
@@ -71,6 +77,7 @@ class MainActivity : Activity() {
             addView(title)
             addView(intro)
             addView(identityButton)
+            addView(networkButton)
             addView(addTaskButton)
             addView(runTaskButton)
             addView(status)
@@ -78,6 +85,34 @@ class MainActivity : Activity() {
         }
         setContentView(ScrollView(this).apply { addView(layout) })
         refreshUi()
+    }
+
+    private fun testInternetConnection() {
+        status.text = "正在通过 HTTPS 检查互联网连接……"
+        worker.execute {
+            var connection: HttpsURLConnection? = null
+            val message = try {
+                connection = (URL("https://www.cloudflare.com/cdn-cgi/trace").openConnection() as HttpsURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    instanceFollowRedirects = false
+                    setRequestProperty("Accept", "text/plain")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val code = connection.responseCode
+                if (code == HttpsURLConnection.HTTP_OK) {
+                    "HTTPS 连接成功。手机已能访问互联网检测服务。\n这不是 AI 服务连接，也没有上传本地任务或设备私钥。"
+                } else {
+                    "检测服务返回 HTTP $code。网络可能可用，但本次连通性检测未通过。"
+                }
+            } catch (error: Exception) {
+                "HTTPS 检测失败：\${error.javaClass.simpleName}。请检查网络、VPN 或 DNS 后重试。"
+            } finally {
+                connection?.disconnect()
+            }
+            runOnUiThread { status.text = message }
+        }
     }
 
     private fun ensureIdentityKey() {
