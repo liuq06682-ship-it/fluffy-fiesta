@@ -81,3 +81,8 @@ This is an educational simulation only. It does not predict real lottery results
 ### Contributing
 
 Issues and pull requests are welcome. Run mvn test before submitting a pull request. See CONTRIBUTING.md.
+
+
+## 新增实验室
+
+本仓库还包含语言翻译、Android 帧率测量和虚拟概率模拟实验，详见 [labs/README.md](labs/README.md)。这些模块独立于原有大乐透 Java 学习项目。
