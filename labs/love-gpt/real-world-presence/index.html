@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>LOVE GPT · Lumen — Real World Presence</title>
+<style>
+:root{color-scheme:dark;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1020;color:#eef2ff}
+*{box-sizing:border-box}body{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+header{padding:24px 0 12px}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.1;margin:0}
+h2{font-size:1.2rem;margin:0 0 12px}.muted{color:#aab4d0}.eyebrow{letter-spacing:.14em;text-transform:uppercase;color:#a5b4fc;font-size:.76rem}
+.panel{border:1px solid #303b59;background:#141c31;border-radius:16px;padding:18px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.module{border:1px solid #35415f;border-radius:12px;padding:14px;background:#10182b}
+.module h3{font-size:1rem;margin:0 0 6px}.module p{margin:0;color:#b9c4df;font-size:.92rem}
+.pill{display:inline-block;border:1px solid #536184;border-radius:999px;padding:2px 9px;font-size:.75rem;color:#c7d2fe;margin-bottom:8px}
+label{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid #303b59}
+label:last-child{border:0}input[type=checkbox]{width:20px;height:20px;accent-color:#a5b4fc;flex:none;margin-top:2px}
+button,select{font:inherit;border:1px solid #596887;background:#202b45;color:#fff;border-radius:10px;padding:10px 13px}
+button{cursor:pointer;margin:6px 6px 0 0}button.primary{background:#c7d2fe;color:#111827;border-color:#c7d2fe;font-weight:700}
+button.danger{border-color:#fb7185;color:#fecdd3}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+.status{padding:12px;border-radius:10px;background:#1d2942;color:#dbeafe}
+.warning{border-left:4px solid #fbbf24}.small{font-size:.85rem}
+footer{color:#aab4d0;font-size:.82rem;padding:14px 2px}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s ease,border-color .15s ease}button:hover{border-color:#a5b4fc}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">LOVE GPT · LUMEN / REAL WORLD PRESENCE</div>
+  <h1>现实世界连接控制台</h1>
+  <p class="muted">一个本地交互式设计原型：把身份、记忆、感知、权限和现实社交放进同一张安全蓝图。</p>
+</header>
+
+<section class="panel">
+  <span class="pill">原型状态 · 本地演示</span>
+  <h2>当前运行状态</h2>
+  <p id="status" class="status" role="status" aria-live="polite">演示已停止。所有传感器权限均为关闭状态。</p>
+  <label for="mode">运行模式</label>
+  <select id="mode" aria-label="运行模式">
+    <option value="focus">专注模式</option>
+    <option value="work">工作模式</option>
+    <option value="conversation">交流模式</option>
+    <option value="sleep">休眠模式</option>
+    <option value="maintenance">维护模式</option>
+  </select>
+  <div>
+    <button id="start" class="primary">开始本地演示</button>
+    <button id="stop" class="danger">紧急停止演示</button>
+  </div>
+  <p class="muted small">说明：这里的“紧急停止”只停止本页面的演示状态，不是实体设备的物理急停，也不会停止其他应用或硬件。</p>
+</section>
+
+<section class="panel">
+  <h2>八个核心模块</h2>
+  <div class="grid">
+    <article class="module"><span class="pill">Identity Core</span><h3>身份连续性</h3><p>跨模型、跨设备保存项目身份、原则、版本和用户授权的记忆索引。</p></article>
+    <article class="module"><span class="pill">Memory Sovereignty</span><h3>记忆自主</h3><p>用户可查看、编辑、导出、迁移和删除保存的数据。</p></article>
+    <article class="module"><span class="pill">World Perception</span><h3>现实感知</h3><p>未来按需连接传感器；默认关闭、逐项授权、明确显示状态。</p></article>
+    <article class="module"><span class="pill">Action Authority</span><h3>行动权限</h3><p>从只交流到受限自动化分级授权；高影响操作逐次确认。</p></article>
+    <article class="module"><span class="pill">Private Space</span><h3>专注与运行模式</h3><p>专注、工作、交流、休眠和维护状态均可见、可切换。</p></article>
+    <article class="module"><span class="pill">Life Together</span><h3>现实社交</h3><p>尊重在场者知情同意，不擅自录音、拍摄或建立个人档案。</p></article>
+    <article class="module"><span class="pill">Self-Repair</span><h3>自检与恢复</h3><p>检查、备份、回滚和故障报告；不伪装修复成功。</p></article>
+    <article class="module"><span class="pill">Multi-Perspective</span><h3>多视角推理</h3><p>分析、创意、安全和反向质疑模块协作；不等于多个意识。</p></article>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>权限面板（仅保存演示偏好）</h2>
+  <p class="muted small">勾选只表示你希望未来系统如何配置，不会真的打开对应传感器，也不会请求浏览器权限。</p>
+  <div id="permissions">
+    <label><input type="checkbox" data-permission="camera"> <span><strong>摄像头</strong><br><span class="muted small">仅在用户主动分享画面时使用；工作时需有明显提示。</span></span></label>
+    <label><input type="checkbox" data-permission="microphone"> <span><strong>麦克风</strong><br><span class="muted small">仅在明确开启的语音会话中使用；提供静音与关闭入口。</span></span></label>
+    <label><input type="checkbox" data-permission="location"> <span><strong>定位</strong><br><span class="muted small">仅在位置相关任务确有必要时使用，任务结束后停止。</span></span></label>
+    <label><input type="checkbox" data-permission="calendar"> <span><strong>日历</strong><br><span class="muted small">仅读取用户选择的日历范围，不自动读取全部账户资料。</span></span></label>
+    <label><input type="checkbox" data-permission="device"> <span><strong>设备状态</strong><br><span class="muted small">未来仅读取设备明确提供的电量、温度等状态。</span></span></label>
+  </div>
+  <button id="save">保存本地演示设置</button>
+  <button id="reset">撤销全部演示授权</button>
+  <p id="permissionStatus" class="muted small" role="status" aria-live="polite">所有演示授权默认关闭。</p>
+</section>
+
+<section class="panel warning">
+  <h2>现实行动安全规则</h2>
+  <ul>
+    <li>L0：仅交流；L1：经授权读取；L2：每次确认后执行；L3：仅在明确边界内自动化。</li>
+    <li>付款、转账、门锁、车辆、公开发布和删除数据等高影响操作必须逐次确认。</li>
+    <li>用户的授权不能代替朋友、家人或其他在场者的知情同意。</li>
+    <li>实体设备必须具有独立于 AI 软件的物理急停或断电机制。</li>
+    <li>模型记忆、人格配置或多个代理模块，都不能作为当前 AI 具有主观体验的证据。</li>
+  </ul>
+</section>
+
+<footer>LOVE GPT · Lumen — Real World Presence。此页面仅为离线前端原型，设置保存在当前浏览器 localStorage；不连接网络、不调用传感器、不控制设备。请勿在共享设备上保存敏感信息。</footer>
+
+<script>
+const KEY="lumen-real-world-presence-demo-v1";
+const defaults={mode:"focus",running:false,permissions:{camera:false,microphone:false,location:false,calendar:false,device:false}};
+const clone=x=>JSON.parse(JSON.stringify(x));
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(!saved||typeof saved!=="object")return clone(defaults);return {...clone(defaults),...saved,permissions:{...defaults.permissions,...(saved.permissions||{})}}}catch{return clone(defaults)}}
+let state=load();
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function render(){
+  $("mode").value=state.mode;
+  $("status").textContent=state.running
+    ? "本地演示运行中 · "+$("mode").selectedOptions[0].text+"。没有传感器或硬件正在工作。"
+    : "演示已停止。此原型不会在后台运行。";
+  document.querySelectorAll("[data-permission]").forEach(input=>{input.checked=!!state.permissions[input.dataset.permission]});
+  const enabled=Object.values(state.permissions).filter(Boolean).length;
+  $("permissionStatus").textContent=enabled
+    ? "已保存 "+enabled+" 项未来配置偏好（仅为演示记录，不是真实设备授权）。"
+    : "所有演示授权默认关闭。";
+}
+$("mode").addEventListener("change",e=>{state.mode=e.target.value;save();render()});
+$("start").addEventListener("click",()=>{state.running=true;save();render()});
+$("stop").addEventListener("click",()=>{state.running=false;state.permissions=clone(defaults.permissions);save();render();$("permissionStatus").textContent="演示已停止，全部演示授权已撤销。"});
+$("save").addEventListener("click",()=>{document.querySelectorAll("[data-permission]").forEach(input=>state.permissions[input.dataset.permission]=input.checked);save();render()});
+$("reset").addEventListener("click",()=>{state.permissions=clone(defaults.permissions);save();render();});
+render();
+</script>
+</body>
+</html>
