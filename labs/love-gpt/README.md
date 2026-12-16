@@ -20,6 +20,14 @@ Lumen 是仓库中“随身记忆盒子”方向的工作代号。它是软件�
 全球连接架构见 [`GLOBAL-PRESENCE.md`](./GLOBAL-PRESENCE.md)，包含跨设备入口、主备连接、离线降级、身份迁移、安全同步和地区可用性限制。交互式状态演示位于 [`global-presence/index.html`](./global-presence/index.html)，仅模拟状态，不检测真实网络或连接模型。
 
 
+## 多节点与能源感知运行：ENERGY-AWARE MULTINODE
+
+设计提案见 [ENERGY-AWARE-MULTINODE.md](./ENERGY-AWARE-MULTINODE.md)。目标是让同一个 Lumen 服务把独立任务并行分配到多个已授权节点，并在条件允许时参考可验证的风能、太阳能、水电等能源信号。能源偏好不能覆盖节点信任、数据权限、地区合规和安全约束。
+
+风电场、光伏电站和水电站只是潜在的能源场景，并不代表其发电控制网络或计算设备对外开放。未来只能使用运营方明确批准、与工业控制网络隔离的 IT 计算资源。
+
+第一阶段建议用 Go 编写本地调度模拟器，以合成节点演示并行任务、能源偏好、节点故障和任务迁移；模拟器不代表已接入真实能源设施。
+
 ## 自然身份识别：IDENTITY & FAMILIAR RECOGNITION
 
 身份与自然识别设计见 [IDENTITY-AND-RECOGNITION.md](./IDENTITY-AND-RECOGNITION.md)。目标是在已登记设备上实现免扫码的日常呼唤：本地唤醒与声音熟悉度用于交互体验，设备持有的加密密钥用于身份证明，风险分级决定是否需要额外确认。
