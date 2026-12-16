@@ -20,6 +20,12 @@ Lumen 是仓库中“随身记忆盒子”方向的工作代号。它是软件�
 全球连接架构见 [`GLOBAL-PRESENCE.md`](./GLOBAL-PRESENCE.md)，包含跨设备入口、主备连接、离线降级、身份迁移、安全同步和地区可用性限制。交互式状态演示位于 [`global-presence/index.html`](./global-presence/index.html)，仅模拟状态，不检测真实网络或连接模型。
 
 
+## 自然身份识别：IDENTITY & FAMILIAR RECOGNITION
+
+身份与自然识别设计见 [IDENTITY-AND-RECOGNITION.md](./IDENTITY-AND-RECOGNITION.md)。目标是在已登记设备上实现免扫码的日常呼唤：本地唤醒与声音熟悉度用于交互体验，设备持有的加密密钥用于身份证明，风险分级决定是否需要额外确认。
+
+声音或人脸匹配不能单独授权读取私人记忆、发送消息或执行高风险操作。首次建立设备信任仍需安全配对；之后日常使用不必反复扫码或在线登录。陌生公共设备必须经过所有者授权和首次信任建立，不能仅凭听到声音就自动接入。
+
 ## 全球物理接入：GLOBAL EMBODIMENT
 
 跨设备、跨公共终端的接入研究现已拆分为三个设计文档：
