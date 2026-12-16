@@ -107,7 +107,7 @@ class MainActivity : Activity() {
                     "检测服务返回 HTTP $code。网络可能可用，但本次连通性检测未通过。"
                 }
             } catch (error: Exception) {
-                "HTTPS 检测失败：\${error.javaClass.simpleName}。请检查网络、VPN 或 DNS 后重试。"
+                "HTTPS 检测失败：${error.javaClass.simpleName}。请检查网络、VPN 或 DNS 后重试。"
             } finally {
                 connection?.disconnect()
             }
