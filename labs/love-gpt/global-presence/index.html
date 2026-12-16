@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>Lumen Global Presence</title>
+<style>
+:root{color-scheme:dark;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1220;color:#edf2ff}
+*{box-sizing:border-box}body{max-width:820px;margin:auto;padding:22px 15px 50px}h1{font-size:clamp(1.8rem,5vw,2.5rem);line-height:1.12;margin:.4em 0}.muted{color:#aab6d0}.panel{background:#141f33;border:1px solid #33415e;border-radius:16px;padding:17px;margin:14px 0}.tag{color:#c7d2fe;border:1px solid #596887;border-radius:99px;padding:3px 9px;font-size:.78rem}.status{padding:12px;background:#1d2b45;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.item{padding:13px;border:1px solid #35435f;border-radius:12px}.item b{display:block;margin-bottom:5px}button{font:inherit;border:1px solid #64748b;background:#263653;color:white;border-radius:10px;padding:10px 13px;margin:4px;cursor:pointer}button.primary{background:#c7d2fe;color:#111827;font-weight:700;border-color:#c7d2fe}button:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}footer{font-size:.82rem;color:#aab6d0}
+</style>
+</head><body>
+<p class="tag">LOVE GPT · LUMEN / GLOBAL PRESENCE</p>
+<h1>全球呼唤 · 连接状态面板</h1>
+<p class="muted">这是一个本地交互式概念原型，用来展示在线、离线和备用路径的设计。它不会自动连接模型或检测你的真实网络。</p>
+<section class="panel">
+<h2>连接状态</h2><p class="status" id="status" role="status" aria-live="polite">尚未进行演示检测。请选择一种模拟状态。</p>
+<button class="primary" id="online">模拟云端可用</button><button id="offline">模拟离线</button><button id="backup">模拟备用路径</button>
+</section>
+<section class="panel"><h2>连接策略</h2><div class="grid">
+<div class="item"><b>主连接</b><span class="muted">用户配置的官方 Web 或应用入口。</span></div>
+<div class="item"><b>备用模型</b><span class="muted">仅在用户配置且当地可用时切换。</span></div>
+<div class="item"><b>本地核心</b><span class="muted">离线查看本地记忆、项目资料和工具。</span></div>
+<div class="item"><b>设备迁移</b><span class="muted">通过用户保管的加密备份恢复数据。</span></div>
+</div></section>
+<section class="panel"><h2>无论网络如何，数据由你掌控</h2><p class="muted">模型在线不代表记忆必须上传。同步默认关闭；未来开启时，应明确数据范围、服务方、存储地区、费用和删除方式。</p><p class="muted">全球可用性受网络覆盖、当地法规、供应商服务范围、设备和费用影响。本面板不提供绕过地区限制或访问控制的功能。</p></section>
+<footer>演示面板不检测真实连接、不调用定位、不联网、不保存个人信息。真正的全球访问能力需要后端服务、身份认证、部署和地区可用性测试。</footer>
+<script>
+const s=document.getElementById("status");
+document.getElementById("online").addEventListener("click",()=>s.textContent="演示：主云端路径可用。真实应用仍需认证并检查服务地区可用性。");
+document.getElementById("offline").addEventListener("click",()=>s.textContent="演示：已进入离线模式。可用本地记忆和已缓存资料；云端模型不可用。");
+document.getElementById("backup").addEventListener("click",()=>s.textContent="演示：主路径不可用，准备切换用户预先配置的备用服务；若备用服务也不可用则回退本地模式。");
+</script></body></html>
