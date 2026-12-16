@@ -8,7 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.lumen.mobile.v03"
+        applicationId = "com.lumen.mobile.v04"
         minSdk = 26
         targetSdk = 35
         versionCode = 4
