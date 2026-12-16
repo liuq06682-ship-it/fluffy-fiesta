@@ -1,15 +1,18 @@
-# Lumen Android · Phone Node 0.1
+# Lumen Android · Phone Node 0.2
 
-This is the first native Android app prototype for the Lumen phone node.
+This is the second native Android prototype for the Lumen phone node.
 
-## Current scope
+## Included in 0.2
 
-- Creates an EC P-256 device key pair in Android Keystore.
+- Creates or reuses an EC P-256 device key pair in Android Keystore.
 - Keeps the private key non-exportable through the platform keystore API.
-- Signs a fresh random challenge and verifies it locally using the public key.
-- Displays a short public-key fingerprint.
+- Signs a fresh random challenge and verifies it locally.
+- Shows a short public-key fingerprint.
+- Adds a local task queue with a strict allow-list of task types.
+- Signs each demo task envelope with the device key.
+- Executes the local status task on a single background worker.
+- Stores up to 50 task records locally in app-private SharedPreferences.
 - Requests no network, microphone, camera, contacts, or location permissions.
-- Stores no conversation or personal memory yet.
 
 ## Build
 
@@ -28,8 +31,17 @@ gradle assembleDebug
 The debug APK is generated at:
 `app/build/outputs/apk/debug/app-debug.apk`
 
+## Try it on your phone
+
+1. Open Lumen and tap **检查本机身份与签名**.
+2. Tap **添加一个本地演示任务**.
+3. Tap **执行待处理任务**.
+4. Confirm that the task appears as DONE and reports that it ran locally.
+
 ## Important limitations
 
-This is a local identity-key demonstration, not yet a complete identity or authentication system. It does not recognize a person's voice or face, connect to other nodes, synchronize memory, or run background services. The key is associated with this app installation; uninstalling the app or resetting device security may make the key unavailable.
+This is still a local prototype, not a global network client. It does not connect to other devices, synchronize memory, call an AI model, listen in the background, or run a persistent background service. The task runner only accepts the built-in `LOCAL_STATUS` task; it does not execute arbitrary code or remote commands.
 
-The app deliberately has no network or sensor permissions in this first stage. Do not treat a successful local signature test as proof of a human user's identity. Later enrollment must bind this device key to a user-approved account or trusted device through a secure first-time process.
+Task records are stored in app-private preferences but are not encrypted in this version. Do not store passwords, verification codes, financial data, or sensitive personal content here. The task signature demonstrates that this app installation can use its device key; it does not prove a human user's identity. First-time enrollment with a trusted service and explicit device-owner approval will be required before network access is added.
+
+The key is associated with this app installation; uninstalling the app or resetting device security may make the key unavailable. This prototype has not yet undergone an independent security audit.
