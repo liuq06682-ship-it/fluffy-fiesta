@@ -24,7 +24,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Lumen Mobile 0.2: local-only task node.
+ * Lumen Mobile 0.3: local task node with an explicit HTTPS connectivity check.
  * Tasks are a small allow-listed set; no arbitrary code execution or network access.
  */
 class MainActivity : Activity() {
