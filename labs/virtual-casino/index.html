@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>虚拟概率与盈亏模拟器</title>
+<style>
+body{font:16px system-ui;max-width:780px;margin:28px auto;padding:0 16px;background:#101827;color:#eef2ff}input,button{font:inherit;padding:11px;border-radius:9px;border:1px solid #526078;background:#1d293b;color:inherit;margin:6px 0}button{background:#4263eb;border:0;cursor:pointer}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stats div,pre{background:#1d293b;padding:12px;border-radius:9px}.muted{color:#aebbd0}.warn{color:#ffd166}
+</style>
+<h1>虚拟概率与盈亏模拟器</h1><p class="muted">仅使用浏览器内虚拟积分，不涉及真实资金、充值、提现或真实博彩。规则与概率公开，结果由独立随机数产生。</p>
+<div class="stats"><div>虚拟余额<br><b id="balance">1000</b></div><div>总下注<br><b id="wagered">0</b></div><div>净盈亏<br><b id="net">0</b></div></div>
+<p>玩法：猜硬币正反。猜中净赢 1 倍下注额，猜错损失下注额（不含返还本金的表述）。理论胜率 50%，理论期望收益为 0。</p>
+<label>下注积分 <input id="stake" type="number" min="1" max="100" value="10"></label>
+<label>你的选择 <select id="pick"><option value="正面">正面</option><option value="反面">反面</option></select></label>
+<button id="play">模拟一局</button> <button id="reset">重置统计</button>
+<p id="result" class="warn">等待开始</p><h2>统计</h2><pre id="history">暂无记录</pre>
+<script>
+let balance=1000,wagered=0,net=0,wins=0,rounds=0,history=[];
+const $=id=>document.getElementById(id);
+function render(){$("balance").textContent=balance;$("wagered").textContent=wagered;$("net").textContent=(net>=0?"+":"")+net;$("history").textContent=history.slice(-12).join("\n")||"暂无记录";}
+$("play").onclick=()=>{
+ const stake=Number($("stake").value);
+ if(!Number.isInteger(stake)||stake<1||stake>100){$("result").textContent="下注积分必须为 1–100 的整数。";return;}
+ if(stake>balance){$("result").textContent="虚拟余额不足。";return;}
+ const outcome=Math.random()<0.5?"正面":"反面",win=outcome===$("pick").value;
+ balance-=stake;wagered+=stake;rounds++;
+ if(win){balance+=stake*2;net+=stake;wins++;}else{net-=stake;}
+ const line=`第${rounds}局：猜${$("pick").value}，结果${outcome}，${win?"赢":"输"} ${stake} 积分`;
+ history.push(line);$("result").textContent=line;render();
+};
+$("reset").onclick=()=>{balance=1000;wagered=0;net=0;wins=0;rounds=0;history=[];$("result").textContent="统计已重置";render();};
+render();
+</script></html>
