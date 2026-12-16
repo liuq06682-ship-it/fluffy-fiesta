@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>Lumen Portable Core · 加密记忆盒子</title>
+<style>
+:root{color-scheme:dark;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1220;color:#edf2ff}
+*{box-sizing:border-box}body{max-width:820px;margin:auto;padding:22px 15px 60px}
+header{padding:18px 0}.eyebrow{letter-spacing:.14em;color:#a5b4fc;font-size:.75rem}h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.15;margin:8px 0}
+h2{font-size:1.15rem;margin:0 0 12px}.muted{color:#aab6d0}.panel{background:#141f33;border:1px solid #33415e;border-radius:16px;padding:17px;margin:14px 0}
+input,textarea,button{font:inherit;border-radius:10px;padding:11px;border:1px solid #536381;background:#0e192c;color:#f8fafc;width:100%}
+textarea{min-height:100px;resize:vertical}button{cursor:pointer;width:auto;margin:5px 5px 5px 0;background:#263653}
+button.primary{background:#c7d2fe;color:#111827;font-weight:700;border-color:#c7d2fe}button.danger{border-color:#fb7185;color:#fecdd3}
+label{display:block;font-size:.9rem;margin:10px 0 5px}.actions{display:flex;flex-wrap:wrap;gap:5px}
+.note{border:1px solid #35435f;border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.note h3{margin:0 0 6px;font-size:1rem}.note p{white-space:pre-wrap;margin:0;color:#d6def0}
+.status{padding:11px;border-radius:10px;background:#1d2b45;margin:10px 0}.warn{border-left:4px solid #fbbf24}
+.small{font-size:.84rem}.hidden{display:none!important}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+</style></head>
+<body>
+<header><div class="eyebrow">LOVE GPT · LUMEN / PORTABLE CORE</div><h1>便携加密记忆盒子</h1><p class="muted">记忆不绑定某一个聊天模型。由你创建、加密、备份和迁移。</p></header>
+<div id="status" class="status" role="status" aria-live="polite">正在检查浏览器加密能力…</div>
+<section id="setup" class="panel hidden">
+<h2>创建本地保险库</h2><p class="muted small">设置一个长且独一无二的口令。口令不会保存到浏览器；忘记口令无法恢复数据。</p>
+<label for="newPass">新口令（至少12个字符）</label><input id="newPass" type="password" autocomplete="new-password">
+<label for="confirmPass">再次输入口令</label><input id="confirmPass" type="password" autocomplete="new-password">
+<button id="create" class="primary">创建并解锁</button>
+</section>
+<section id="unlock" class="panel hidden">
+<h2>解锁保险库</h2><label for="pass">保险库口令</label><input id="pass" type="password" autocomplete="current-password">
+<div class="actions"><button id="unlockBtn" class="primary">解锁</button><button id="importBtn">导入加密备份</button><input id="backupFile" type="file" accept="application/json,.json" class="hidden"></div>
+</section>
+<section id="vault" class="hidden">
+<div class="panel"><div class="actions" style="justify-content:space-between;align-items:center"><h2>我的记忆</h2><button id="lockBtn">锁定</button></div>
+<label for="title">标题</label><input id="title" maxlength="120" placeholder="例如：Lumen 项目下一步">
+<label for="body">内容</label><textarea id="body" maxlength="12000" placeholder="只记录你愿意保存在本设备里的内容"></textarea>
+<button id="add" class="primary">加密保存记忆</button>
+<div class="actions"><button id="exportBtn">导出加密备份</button><button id="deleteAll" class="danger">删除全部记忆</button></div>
+<p class="muted small">当前数据仅保存在本浏览器。导出的文件仍是加密密文，可用于迁移到其他设备。</p></div>
+<div class="panel"><h2>记忆列表</h2><div id="notes"></div></div>
+</section>
+<section class="panel warn"><h2>安全说明</h2><ul class="small">
+<li>本原型使用 Web Crypto：PBKDF2-SHA-256 + AES-256-GCM。</li>
+<li>通常需要 HTTPS 或 localhost 才能使用浏览器加密 API。</li>
+<li>不要保存密码、验证码、支付信息、身份证件或其他高风险秘密。</li>
+<li>口令丢失无法恢复；请安全保管加密备份。</li>
+<li>这是未经过独立安全审计的学习原型，不是专业密码管理器。</li>
+<li>页面不会联网、调用模型、访问传感器或控制设备。</li></ul></section>
+<script>
+(()=> {
+"use strict";
+const STORE="lumen-portable-core-v1";
+const ITERATIONS=310000;
+const $=id=>document.getElementById(id);
+const enc=new TextEncoder(),dec=new TextDecoder();
+let key=null,records=[],salt=null;
+const show=(id,on)=>$(id).classList.toggle("hidden",!on);
+function status(msg){$("status").textContent=msg}
+function b64(bytes){let s="";bytes.forEach(x=>s+=String.fromCharCode(x));return btoa(s)}
+function un64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+function random(n){return crypto.getRandomValues(new Uint8Array(n))}
+async function derive(pass,s){const material=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:s,iterations:ITERATIONS,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function encryptObject(obj,k){const iv=random(12),plain=enc.encode(JSON.stringify(obj));const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,plain);return {iv:b64(iv),ciphertext:b64(new Uint8Array(cipher))}}
+async function decryptObject(box,k){const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:un64(box.iv)},k,un64(box.ciphertext));return JSON.parse(dec.decode(plain))}
+function readBox(){try{return JSON.parse(localStorage.getItem(STORE)||"null")}catch{return null}}
+async function persist(){const box=await encryptObject({schema:1,records},key);localStorage.setItem(STORE,JSON.stringify({format:"LUMEN-PORTABLE-CORE",version:1,kdf:"PBKDF2-SHA-256",iterations:ITERATIONS,salt:b64(salt),...box}))}
+function render(){const root=$("notes");root.replaceChildren();if(!records.length){const p=document.createElement("p");p.className="muted";p.textContent="还没有记忆。你可以添加第一条。";root.append(p);return}
+records.forEach((r,i)=>{const article=document.createElement("article");article.className="note";const h=document.createElement("h3");h.textContent=r.title||"未命名记忆";const p=document.createElement("p");p.textContent=r.body||"";const small=document.createElement("p");small.className="muted small";small.textContent=new Date(r.createdAt).toLocaleString();const del=document.createElement("button");del.className="danger";del.textContent="删除这条";del.addEventListener("click",async()=>{if(!confirm("确定删除这条记忆？"))return;records.splice(i,1);await persist();render()});article.append(h,p,small,del);root.append(article)})}
+async function openVault(pass,box){salt=un64(box.salt);const candidate=await derive(pass,salt);const data=await decryptObject(box,candidate);if(data.schema!==1||!Array.isArray(data.records))throw Error("备份数据格式不受支持");key=candidate;records=data.records;show("setup",false);show("unlock",false);show("vault",true);$("pass").value="";render();status("保险库已解锁。明文仅在当前页面内存中使用。")}
+function lock(){key=null;records=[];salt=null;show("vault",false);const box=readBox();show("setup",!box);show("unlock",!!box);$("newPass").value="";$("confirmPass").value="";$("pass").value="";status("保险库已锁定；解密数据已从页面状态中清除。")}
+async function create(){const p=$("newPass").value;if(p.length<12)throw Error("请使用至少12个字符的口令");if(p!==$("confirmPass").value)throw Error("两次输入的口令不一致");salt=random(16);key=await derive(p,salt);records=[];await persist();show("setup",false);show("unlock",false);show("vault",true);$("newPass").value="";$("confirmPass").value="";render();status("保险库创建成功。请立即导出并妥善保管加密备份。")}
+$("create").addEventListener("click",()=>create().catch(e=>status("创建失败："+e.message)));
+$("unlockBtn").addEventListener("click",async()=>{try{const box=readBox();if(!box)throw Error("本机没有保险库，请导入备份或创建新保险库");await openVault($("pass").value,box)}catch(e){status("解锁失败：口令错误或数据损坏。"+e.message)}});
+$("add").addEventListener("click",async()=>{const title=$("title").value.trim(),body=$("body").value.trim();if(!title&&!body){status("请至少填写标题或内容");return}records.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),title,body,createdAt:new Date().toISOString()});try{await persist();$("title").value="";$("body").value="";render();status("记忆已加密保存到当前浏览器。")}catch(e){status("保存失败："+e.message)}});
+$("lockBtn").addEventListener("click",lock);
+$("deleteAll").addEventListener("click",async()=>{if(!confirm("确定删除保险库中的全部记忆？此操作不可撤销。"))return;records=[];await persist();render();status("全部记忆已删除。")});
+$("exportBtn").addEventListener("click",()=>{const box=readBox();if(!box){status("没有可导出的保险库");return}const blob=new Blob([JSON.stringify(box,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="lumen-portable-core-backup.json";a.click();URL.revokeObjectURL(url);status("已生成加密备份文件。请妥善保管。")});
+$("importBtn").addEventListener("click",()=>$("backupFile").click());
+$("backupFile").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{const box=JSON.parse(await file.text());if(box.format!=="LUMEN-PORTABLE-CORE"||box.version!==1||box.kdf!=="PBKDF2-SHA-256")throw Error("文件格式不匹配");const pass=prompt("请输入该备份的原始口令");if(!pass)throw Error("已取消导入");await openVault(pass,box);localStorage.setItem(STORE,JSON.stringify(box));status("加密备份已导入并解锁。")}catch(err){status("导入失败："+err.message)}finally{e.target.value=""}});
+if(!window.isSecureContext||!crypto.subtle){status("当前环境不支持 Web Crypto。请使用 HTTPS 网页或 localhost 打开本原型。");show("setup",false);show("unlock",false);return}
+const box=readBox();show("setup",!box);show("unlock",!!box);status(box?"发现本地保险库，请输入口令解锁。":"尚未创建保险库。首次使用请设置口令。");
+})();
+</script></body></html>
