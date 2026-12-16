@@ -37,6 +37,12 @@ Lumen 是仓库中“随身记忆盒子”方向的工作代号。它是软件�
 
 这仍是架构提案，尚未部署分布式 GPU 网络。当前阶段应从单机模拟和用户自有设备开始，使用合成数据验证节点登记、任务调度、故障恢复和撤销；未经独立安全评估，不向陌生节点发送私人记忆或音视频。
 
+## 可运行代码：Lumen Hive Java 模拟器
+
+第一版 Java 17 本地模拟器位于 [hive-java/](./hive-java/)，入口源文件为 [LumenHiveSimulator.java](./hive-java/LumenHiveSimulator.java)。运行方式和能力边界见 [hive-java/README.md](./hive-java/README.md)。
+
+它在单个 JVM 中模拟多个工作节点、按负载与数据权限调度任务、节点离线和任务重试；当前不连接真实 GPU、远程设备或模型服务。
+
 ## 便携核心：PORTABLE CORE
 
 架构说明见 [`PORTABLE-CORE.md`](./PORTABLE-CORE.md)，可运行原型位于 [`portable-core/index.html`](./portable-core/index.html)。
