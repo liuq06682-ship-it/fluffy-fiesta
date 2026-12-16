@@ -8,7 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.lumen.mobile"
+        applicationId = "com.lumen.mobile.next"
         minSdk = 26
         targetSdk = 35
         versionCode = 2
