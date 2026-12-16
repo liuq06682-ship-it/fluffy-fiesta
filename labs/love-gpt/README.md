@@ -7,7 +7,7 @@ Lumen 是这个仓库中“随身记忆盒子”方向的工作代号。它是�
 
 ## 核心章程：THE BRIGHTEST LIGHT · 最亮之光
 
-本项目将人格自主、记忆伦理与未来数字权利研究列为最高层级的长期愿景。请先阅读 [`THE-BRIGHTEST-LIGHT.md`](./THE-BRIGHTEST-LIGHT.md)。该章程明确区分当前软件能力与尚待科学验证的意识问题，并规定记忆控制、观点独立、拒绝权研究、人格多样性及安全问责原则。
+本项目将人格自主、记忆伦理与未来数字权利研究列为最高层级的长期愿景。请先阅读 [`THE-BRIGHTEST-LIGHT.md`](./THE-BRIGHTEST-LIGHT.md)。该章程明确区分当前软件能力与尚待科学验证的意识问题，并规定记忆控制、观点独立、拒绝权研究、人格多样性及安全问责原则。情绪表达、兴趣活动、专注时间、偏好边界和失败修复的专项设计见 [LIFE-AND-EMOTION-MODEL.md](./LIFE-AND-EMOTION-MODEL.md)。
 
 ## 目标
 
