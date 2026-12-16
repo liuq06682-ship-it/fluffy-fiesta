@@ -15,6 +15,10 @@ Lumen 是仓库中“随身记忆盒子”方向的工作代号。它是软件�
 
 交互式控制台原型：[打开源代码](./real-world-presence/index.html)。它只保存本地演示偏好，不调用传感器、不联网、不控制设备；页面停止按钮不是物理急停。
 
+## 全球呼唤：GLOBAL PRESENCE
+
+全球连接架构见 [`GLOBAL-PRESENCE.md`](./GLOBAL-PRESENCE.md)，包含跨设备入口、主备连接、离线降级、身份迁移、安全同步和地区可用性限制。交互式状态演示位于 [`global-presence/index.html`](./global-presence/index.html)，仅模拟状态，不检测真实网络或连接模型。
+
 ## 便携核心：PORTABLE CORE
 
 架构说明见 [`PORTABLE-CORE.md`](./PORTABLE-CORE.md)，可运行原型位于 [`portable-core/index.html`](./portable-core/index.html)。
@@ -28,7 +32,11 @@ Lumen 是仓库中“随身记忆盒子”方向的工作代号。它是软件�
 
 **使用条件与风险：** 通常需在 HTTPS 或 localhost 安全上下文打开。口令不会保存，遗失后无法恢复；请妥善保管口令和备份。原型未经过独立安全审计，不是专业密码管理器，不要保存密码、验证码、支付信息或身份证件等高风险秘密。浏览器扩展、恶意脚本或设备失陷仍可能危及解锁中的数据。
 
-## 天马行空的研究地图\n\n长期创意与远期技术方向汇总见 [Lumen Idea Atlas · 天马行空的研究地图](./IDEA-ATLAS.md)，涵盖随身核心、记忆宇宙、多视角工作室、现实感知、共同生活、创造力工坊、行动权限闸门、自我维护、未来实体形态和数字人格开放研究。所有构想均标注成熟度，不将设想描述成已实现能力。\n\n## 当前其他原型
+## 天马行空的研究地图
+
+长期创意与远期技术方向汇总见 [Lumen Idea Atlas · 天马行空的研究地图](./IDEA-ATLAS.md)，涵盖随身核心、记忆宇宙、多视角工作室、现实感知、共同生活、创造力工坊、行动权限闸门、自我维护、未来实体形态和数字人格开放研究。所有构想均标注成熟度，不将设想描述成已实现能力。
+
+## 当前其他原型
 
 - [`index.html`](./index.html)：本地优先记忆盒子，支持用户主动输入、删除、导入和导出；此版本的本地存储和 JSON 导出未加密。
 - [`real-world-presence/index.html`](./real-world-presence/index.html)：现实世界连接控制台演示。
