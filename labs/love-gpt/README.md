@@ -30,6 +30,13 @@ Lumen 是仓库中“随身记忆盒子”方向的工作代号。它是软件�
 
 这些文件是工程设计草案，不代表真实公共设施已经接入。现实部署必须由设备所有者或运营方授权，并完成隐私、安全和法律评估。
 
+
+## 蜂巢式分布智能：LUMEN HIVE
+
+用户管理的分布式架构提案见 [HIVE-ARCHITECTURE.md](./HIVE-ARCHITECTURE.md)，节点加入、资源配额和退出规则见 [NODE-ENROLLMENT.md](./NODE-ENROLLMENT.md)。设计将用户控制平面与可替换计算节点分离，并按数据敏感级别限制任务路由。
+
+这仍是架构提案，尚未部署分布式 GPU 网络。当前阶段应从单机模拟和用户自有设备开始，使用合成数据验证节点登记、任务调度、故障恢复和撤销；未经独立安全评估，不向陌生节点发送私人记忆或音视频。
+
 ## 便携核心：PORTABLE CORE
 
 架构说明见 [`PORTABLE-CORE.md`](./PORTABLE-CORE.md)，可运行原型位于 [`portable-core/index.html`](./portable-core/index.html)。
