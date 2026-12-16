@@ -1,6 +1,6 @@
 # Lumen Android · Phone Node 0.2
 
-This is the second native Android prototype for the Lumen phone node.
+This is the second native Android prototype for the Lumen phone node. It uses the separate package ID `com.lumen.mobile.next` so it can be installed alongside the original 0.1 app without uninstalling it.
 
 ## Included in 0.2
 
@@ -45,3 +45,10 @@ This is still a local prototype, not a global network client. It does not connec
 Task records are stored in app-private preferences but are not encrypted in this version. Do not store passwords, verification codes, financial data, or sensitive personal content here. The task signature demonstrates that this app installation can use its device key; it does not prove a human user's identity. First-time enrollment with a trusted service and explicit device-owner approval will be required before network access is added.
 
 The key is associated with this app installation; uninstalling the app or resetting device security may make the key unavailable. This prototype has not yet undergone an independent security audit.
+
+
+## Important: installing beside 0.1
+
+The original 0.1 APK was signed by a temporary GitHub Actions debug key. That signing private key was not retained, so a later build cannot be signed as an in-place update. The 0.2 preview therefore uses a separate Android package ID and installs as **Lumen 0.2** beside the original **Lumen** app. Keep 0.1 installed; its Android Keystore identity remains in that app installation. The 0.2 preview has its own separate Android Keystore identity. Do not uninstall 0.1 if you want to preserve its original key.
+
+This is a preservation workaround, not a migration of the original private key. The two apps do not share their private keys or app-private data.
