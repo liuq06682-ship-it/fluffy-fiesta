@@ -3,6 +3,8 @@ package com.lumen.mobile
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -45,6 +47,9 @@ class MainActivity : Activity() {
     private lateinit var taskList: LinearLayout
     private lateinit var statusText: TextView
     private lateinit var nodeList: LinearLayout
+    private var pendingRestore: JSONObject? = null
+    private val createBackupRequest = 701
+    private val restoreBackupRequest = 702
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,7 +65,7 @@ class MainActivity : Activity() {
         }
         header.addView(label("LOVE GPT  ·  LUMEN", 12, Color.rgb(184, 201, 255), true))
         header.addView(label("你的设备控制台", 27, Color.WHITE, true).apply { setPadding(0, dp(10), 0, dp(5)) })
-        header.addView(label("多设备节点中心  /  预览版本 0.6.0", 13, Color.rgb(214, 222, 241), false))
+        header.addView(label("多设备节点与数据保护  /  预览版本 0.7.0", 13, Color.rgb(214, 222, 241), false))
         root.addView(header, matchWidth())
 
         root.addView(sectionTitle("运行概览", "设备与连接状态"))
@@ -101,6 +106,13 @@ class MainActivity : Activity() {
             setOnClickListener { confirmClearHistory() }
         })
         root.addView(tasksCard, matchWidth())
+
+        root.addView(sectionTitle("数据保险箱", "备份和恢复由你手动控制"))
+        val backupCard = card()
+        backupCard.addView(label("备份包含设备节点和本地任务记录。设备身份私钥保存在 Android Keystore 中，不会导出；换设备恢复时，旧设备尚未执行的任务会被安全标记为拒绝，而不会绕过签名验证。", 12, muted, false))
+        backupCard.addView(actionButton("导出本地备份文件", accent) { createBackupFile() })
+        backupCard.addView(actionButton("从备份文件恢复", green) { chooseBackupFile() })
+        root.addView(backupCard, matchWidth())
 
         statusText = label("准备就绪。任务与记录仅保存在本机。", 13, muted, false)
         statusText.setPadding(dp(4), dp(16), dp(4), dp(8))
@@ -244,6 +256,138 @@ class MainActivity : Activity() {
                 refreshNodes()
                 statusText.text = "节点已登记，等待后续版本实现真实安全配对。"
             }.show()
+    }
+
+    private fun createBackupFile() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, "Lumen-backup-${System.currentTimeMillis()}.json")
+        }
+        startActivityForResult(intent, createBackupRequest)
+    }
+
+    private fun chooseBackupFile() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+        }
+        startActivityForResult(intent, restoreBackupRequest)
+    }
+
+    private fun currentIdentityFingerprint(): String {
+        ensureIdentityKey()
+        val cert = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getCertificate(alias)
+        return MessageDigest.getInstance("SHA-256").digest(cert.publicKey.encoded)
+            .take(12).joinToString(":") { "%02X".format(it) }
+    }
+
+    private fun buildBackup(): JSONObject = JSONObject().apply {
+        put("format", "LUMEN_LOCAL_BACKUP")
+        put("schemaVersion", 1)
+        put("appVersion", "0.7.0")
+        put("createdAt", System.currentTimeMillis())
+        put("identityFingerprint", currentIdentityFingerprint())
+        put("registeredNodes", readNodes())
+        put("tasks", readTasks())
+    }
+
+    private fun writeBackup(uri: Uri) {
+        try {
+            val bytes = buildBackup().toString(2).toByteArray(Charsets.UTF_8)
+            contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                ?: throw IllegalStateException("无法写入所选文件")
+            statusText.text = "备份已导出。请妥善保存文件，避免分享给不可信的人。"
+        } catch (e: Exception) {
+            statusText.text = "备份失败：${e.javaClass.simpleName}：${e.message ?: "无法写入文件"}"
+        }
+    }
+
+    private fun readBackup(uri: Uri) {
+        try {
+            val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > 2 * 1024 * 1024) throw IllegalArgumentException("备份文件超过 2 MB")
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } ?: throw IllegalStateException("无法读取所选文件")
+            val backup = JSONObject(String(bytes, Charsets.UTF_8))
+            require(backup.optString("format") == "LUMEN_LOCAL_BACKUP") { "文件格式不属于 Lumen 备份" }
+            require(backup.optInt("schemaVersion", -1) == 1) { "暂不支持此备份版本" }
+            val nodes = backup.optJSONArray("registeredNodes") ?: throw IllegalArgumentException("缺少设备节点数据")
+            val tasks = backup.optJSONArray("tasks") ?: throw IllegalArgumentException("缺少任务记录")
+            require(nodes.length() <= 20) { "设备节点数量超出限制" }
+            require(tasks.length() <= 50) { "任务记录数量超出限制" }
+            for (i in 0 until nodes.length()) {
+                val node = nodes.optJSONObject(i) ?: throw IllegalArgumentException("设备节点数据无效")
+                require(node.optString("id").isNotBlank() && node.optString("name").isNotBlank()) { "设备节点字段不完整" }
+            }
+            for (i in 0 until tasks.length()) {
+                val task = tasks.optJSONObject(i) ?: throw IllegalArgumentException("任务记录数据无效")
+                require(task.optString("type") == "LOCAL_STATUS" && task.optString("id").isNotBlank()) { "发现不支持的任务类型" }
+                require(task.optString("status") in setOf("PENDING", "RUNNING", "DONE", "REJECTED")) { "任务状态无效" }
+            }
+            pendingRestore = backup
+            val sameDevice = backup.optString("identityFingerprint") == currentIdentityFingerprint()
+            val warning = if (sameDevice) {
+                "将替换本应用当前保存的设备节点和任务记录。设备身份密钥不会改变。"
+            } else {
+                "该备份来自另一设备或身份密钥不同。未完成任务将被标记为拒绝，避免使用无法验证的旧设备签名。设备身份密钥不会被替换。"
+            }
+            AlertDialog.Builder(this)
+                .setTitle("确认恢复备份？")
+                .setMessage(warning + "\n\n当前任务记录和节点列表将被备份内容替换。此操作无法自动撤销。")
+                .setNegativeButton("取消") { _, _ -> pendingRestore = null }
+                .setPositiveButton("确认恢复") { _, _ -> applyPendingRestore() }
+                .show()
+        } catch (e: Exception) {
+            pendingRestore = null
+            statusText.text = "备份文件无效或读取失败：${e.message ?: e.javaClass.simpleName}"
+        }
+    }
+
+    private fun applyPendingRestore() {
+        val backup = pendingRestore ?: return
+        pendingRestore = null
+        try {
+            val sameDevice = backup.optString("identityFingerprint") == currentIdentityFingerprint()
+            val tasks = backup.getJSONArray("tasks")
+            if (!sameDevice) {
+                for (i in 0 until tasks.length()) {
+                    val task = tasks.getJSONObject(i)
+                    if (task.optString("status") == "PENDING" || task.optString("status") == "RUNNING") {
+                        task.put("status", "REJECTED")
+                        task.put("result", "备份恢复到不同设备，原设备签名无法验证；为安全起见未执行。")
+                    }
+                }
+            }
+            prefs.edit()
+                .putString("registered_nodes", backup.getJSONArray("registeredNodes").toString())
+                .putString("tasks", tasks.toString())
+                .apply()
+            statusText.text = if (sameDevice) "恢复完成。原设备身份密钥保持不变。" else "恢复完成。跨设备未完成任务已安全拒绝；设备身份密钥保持不变。"
+            refreshDashboard()
+        } catch (e: Exception) {
+            statusText.text = "恢复失败：${e.message ?: e.javaClass.simpleName}"
+        }
+    }
+
+    @Deprecated("Deprecated in Android, retained for compatibility with this lightweight project")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        when (requestCode) {
+            createBackupRequest -> writeBackup(uri)
+            restoreBackupRequest -> readBackup(uri)
+        }
     }
 
     private fun currentNetworkDescription(): String {
