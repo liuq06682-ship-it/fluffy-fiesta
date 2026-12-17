@@ -419,12 +419,107 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android, retained for compatibility with this lightweight project")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == voiceRequest) {
+            if (resultCode == RESULT_OK) {
+                val words = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+                voiceInput.setText(words)
+                voiceResult.text = if (words.isBlank()) "没有识别到语音，请重试。" else "识别结果：\n" + words
+            } else voiceResult.text = "语音输入已取消。"
+            return
+        }
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         when (requestCode) {
             createBackupRequest -> writeBackup(uri)
             restoreBackupRequest -> readBackup(uri)
         }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == micPermissionRequest) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) launchRecognizer()
+            else statusText.text = "未获得麦克风权限，语音输入不可用。"
+        }
+    }
+
+    private fun startVoiceInput() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), micPermissionRequest)
+        } else launchRecognizer()
+    }
+
+    private fun launchRecognizer() {
+        try {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "请开始说话")
+            }
+            startActivityForResult(intent, voiceRequest)
+        } catch (_: Exception) {
+            statusText.text = "此设备没有可用的系统语音识别服务。"
+        }
+    }
+
+    private fun speakText(value: String) {
+        if (value.isBlank()) { statusText.text = "没有可朗读的文字。"; return }
+        if (!speechReady) { statusText.text = "系统语音引擎尚未准备好。"; return }
+        speech?.speak(value, TextToSpeech.QUEUE_FLUSH, null, "lumen-speech")
+        statusText.text = "正在使用系统语音引擎朗读。"
+    }
+
+    private fun configureAndSend() {
+        val endpoint = EditText(this).apply { hint = "HTTPS Chat Completions URL"; setSingleLine(true); setText("https://api.openai.com/v1/chat/completions") }
+        val model = EditText(this).apply { hint = "模型名称"; setSingleLine(true); setText("gpt-4o-mini") }
+        val key = EditText(this).apply { hint = "API Key"; setSingleLine(true); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(endpoint); addView(model); addView(key)
+        }
+        AlertDialog.Builder(this).setTitle("连接 AI 服务")
+            .setMessage("请填写兼容 Chat Completions 的 HTTPS 地址、模型和 API Key。密钥仅用于本次请求，不会写入仓库。")
+            .setView(panel).setNegativeButton("取消", null)
+            .setPositiveButton("发送") { _, _ ->
+                val prompt = voiceInput.text.toString().trim()
+                val url = endpoint.text.toString().trim()
+                val modelName = model.text.toString().trim()
+                val apiKey = key.text.toString()
+                if (prompt.isBlank() || !url.startsWith("https://") || modelName.isBlank() || apiKey.isBlank()) {
+                    statusText.text = "请检查输入内容、HTTPS 地址、模型和 API Key。"
+                    return@setPositiveButton
+                }
+                voiceResult.text = "你： " + prompt + "\n\nLumen：正在思考……"
+                worker.execute {
+                    var conn: java.net.HttpURLConnection? = null
+                    val result = try {
+                        val messages = JSONArray()
+                            .put(JSONObject().put("role", "system").put("content", "你是 Lumen 助手。中英文翻译时保留说话者语气、情绪、礼貌程度和上下文；表达自然，不添加原文没有的事实。"))
+                            .put(JSONObject().put("role", "user").put("content", prompt))
+                        val body = JSONObject().put("model", modelName).put("messages", messages)
+                        conn = URL(url).openConnection() as java.net.HttpURLConnection
+                        conn!!.apply {
+                            requestMethod = "POST"; connectTimeout = 15000; readTimeout = 45000; doOutput = true
+                            setRequestProperty("Content-Type", "application/json")
+                            setRequestProperty("Authorization", "Bearer " + apiKey)
+                        }
+                        conn!!.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                        val code = conn!!.responseCode
+                        val stream = if (code in 200..299) conn!!.inputStream else conn!!.errorStream
+                        val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        if (code !in 200..299) throw IllegalStateException("HTTP " + code + ": " + response.take(240))
+                        JSONObject(response).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+                    } catch (e: Exception) { "连接失败：" + (e.message ?: e.javaClass.simpleName) }
+                    finally { conn?.disconnect() }
+                    runOnUiThread {
+                        lastReply = result
+                        voiceResult.text = "你： " + prompt + "\n\nLumen： " + result
+                        statusText.text = if (result.startsWith("连接失败：")) result else "AI 回复已收到。"
+                        if (!result.startsWith("连接失败：")) speakText(result)
+                    }
+                }
+            }.show()
     }
 
     private fun currentNetworkDescription(): String {
@@ -639,5 +734,5 @@ class MainActivity : Activity() {
         for (i in start until tasks.length()) bounded.put(tasks.get(i))
         prefs.edit().putString("tasks", bounded.toString()).apply()
     }
-    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { speech?.stop(); speech?.shutdown(); worker.shutdownNow(); super.onDestroy() }
 }
