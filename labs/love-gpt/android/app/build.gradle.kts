@@ -7,15 +7,20 @@ android {
     namespace = "com.lumen.mobile"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.lumen.mobile.v12"
+        applicationId = "com.lumen.mobile.v30"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.2.0"
+        versionCode = 30
+        versionName = "3.0.0-alpha01"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests.isReturnDefaultValues = true }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }
