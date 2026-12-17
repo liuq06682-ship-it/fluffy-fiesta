@@ -7,11 +7,11 @@ android {
     namespace = "com.lumen.mobile"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.lumen.mobile.v07"
+        applicationId = "com.lumen.mobile.v12"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 12
+        versionName = "1.2.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
