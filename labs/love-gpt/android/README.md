@@ -13,7 +13,7 @@ Version 1.2.0 (versionCode 12); application ID: `com.lumen.mobile.v12`.
 ## Voice and AI setup
 
 1. Install the APK and tap **开始语音输入**. Grant microphone permission when Android asks.
-2. The system speech recognition activity returns text to the input box. Review or edit it before sending.
+2. Choose Chinese or English before starting recognition. The system speech recognition activity returns text to the input box. Review or edit it before sending. Speech output selects Chinese or English voice based on the response text; availability depends on installed TTS language data.
 3. Tap **配置 AI 服务并发送**, enter an HTTPS Chat Completions endpoint, model name and API key.
 4. Lumen sends the current text to that endpoint and reads a successful response aloud.
 
