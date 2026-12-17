@@ -160,6 +160,10 @@ class MainActivity : Activity() {
             setBackgroundColor(page)
             addView(root)
         })
+        speech = TextToSpeech(this) { result ->
+            speechReady = result == TextToSpeech.SUCCESS
+            if (speechReady) speech?.language = Locale.SIMPLIFIED_CHINESE
+        }
         refreshDashboard()
     }
 
