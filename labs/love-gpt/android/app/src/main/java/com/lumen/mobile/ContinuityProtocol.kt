@@ -90,9 +90,9 @@ internal object ContinuityProtocol {
     )
 
     enum class AccessDenial {
-        IDENTITY_MISMATCH, DEVICE_MISMATCH, DEVICE_NOT_ACTIVE,
+        INVALID_PROTOCOL_DATA, IDENTITY_MISMATCH, DEVICE_MISMATCH, DEVICE_NOT_ACTIVE,
         SESSION_NOT_ACTIVE, SESSION_EXPIRED, SCOPE_NOT_IN_SESSION,
-        GRANT_MISSING_OR_REVOKED, GRANT_EXPIRED, GRANT_DENIED
+        GRANT_MISSING_OR_REVOKED, GRANT_NOT_YET_VALID, GRANT_EXPIRED, GRANT_DENIED
     }
 
     sealed class AccessResult {
@@ -148,6 +148,10 @@ internal object ContinuityProtocol {
         nowEpochMs: Long
     ): AccessResult {
         if (grant == null) return AccessResult.Denied(AccessDenial.GRANT_MISSING_OR_REVOKED)
+        if (validateIdentity(identity) != null || validateDevice(device) != null ||
+            validateSession(session) != null || validateGrant(grant) != null) {
+            return AccessResult.Denied(AccessDenial.INVALID_PROTOCOL_DATA)
+        }
         if (identity.identityId != device.identityId || identity.identityId != session.identityId ||
             identity.identityId != grant.identityId) return AccessResult.Denied(AccessDenial.IDENTITY_MISMATCH)
         if (device.deviceId != session.deviceId || device.deviceId != grant.deviceId) {
@@ -162,6 +166,7 @@ internal object ContinuityProtocol {
         if (grant.revokedAtEpochMs != null) {
             return AccessResult.Denied(AccessDenial.GRANT_MISSING_OR_REVOKED)
         }
+        if (nowEpochMs < grant.grantedAtEpochMs) return AccessResult.Denied(AccessDenial.GRANT_NOT_YET_VALID)
         if (grant.expiresAtEpochMs != null && nowEpochMs >= grant.expiresAtEpochMs) {
             return AccessResult.Denied(AccessDenial.GRANT_EXPIRED)
         }
