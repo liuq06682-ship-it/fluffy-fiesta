@@ -147,8 +147,9 @@ internal object ContinuityProtocol {
         requestedScope: String,
         nowEpochMs: Long
     ): AccessResult {
+        if (grant == null) return AccessResult.Denied(AccessDenial.GRANT_MISSING_OR_REVOKED)
         if (identity.identityId != device.identityId || identity.identityId != session.identityId ||
-            identity.identityId != grant?.identityId) return AccessResult.Denied(AccessDenial.IDENTITY_MISMATCH)
+            identity.identityId != grant.identityId) return AccessResult.Denied(AccessDenial.IDENTITY_MISMATCH)
         if (device.deviceId != session.deviceId || device.deviceId != grant.deviceId) {
             return AccessResult.Denied(AccessDenial.DEVICE_MISMATCH)
         }
@@ -158,7 +159,7 @@ internal object ContinuityProtocol {
             return AccessResult.Denied(AccessDenial.SESSION_EXPIRED)
         }
         if (requestedScope !in session.scopes) return AccessResult.Denied(AccessDenial.SCOPE_NOT_IN_SESSION)
-        if (grant == null || grant.revokedAtEpochMs != null) {
+        if (grant.revokedAtEpochMs != null) {
             return AccessResult.Denied(AccessDenial.GRANT_MISSING_OR_REVOKED)
         }
         if (grant.expiresAtEpochMs != null && nowEpochMs >= grant.expiresAtEpochMs) {
