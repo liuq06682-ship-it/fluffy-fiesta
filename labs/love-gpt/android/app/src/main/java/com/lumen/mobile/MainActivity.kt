@@ -4,6 +4,11 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.Manifest
+import java.util.Locale
 import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
@@ -50,6 +55,13 @@ class MainActivity : Activity() {
     private var pendingRestore: JSONObject? = null
     private val createBackupRequest = 701
     private val restoreBackupRequest = 702
+    private val voiceRequest = 703
+    private val micPermissionRequest = 704
+    private lateinit var voiceResult: TextView
+    private lateinit var voiceInput: EditText
+    private var speech: TextToSpeech? = null
+    private var speechReady = false
+    private var lastReply = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
