@@ -151,7 +151,8 @@ class MainActivity : Activity() {
     private fun matchWidth() = LinearLayout.LayoutParams(-1, -2)
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun currentNetworkDescription(): String = try {
+    private fun currentNetworkDescription(): String {
+        return try {
         val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = manager.activeNetwork ?: return "未连接网络"
         val caps = manager.getNetworkCapabilities(network) ?: return "网络状态未知"
@@ -163,7 +164,8 @@ class MainActivity : Activity() {
         }
         "$kind · " + if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
             "系统报告可访问互联网" else "未检测到互联网能力"
-    } catch (_: Exception) { "无法读取网络状态" }
+        } catch (_: Exception) { "无法读取网络状态" }
+    }
 
     private fun refreshDashboard() {
         val tasks = readTasks()
@@ -288,7 +290,8 @@ class MainActivity : Activity() {
             statusText.text = "添加任务失败：${e.javaClass.simpleName}：${e.message ?: "无详细信息"}"
         }
     }
-    private fun verifyTaskSignature(task: JSONObject): Boolean = try {
+    private fun verifyTaskSignature(task: JSONObject): Boolean {
+        return try {
         val id = task.getString("id"); val type = task.getString("type")
         val created = task.getLong("createdAt"); val payload = task.getString("payload")
         val hex = task.getString("signature")
@@ -300,7 +303,8 @@ class MainActivity : Activity() {
         Signature.getInstance("SHA256withECDSA").run {
             initVerify(publicKey); update("$type|$id|$created|$payload".toByteArray(Charsets.UTF_8)); verify(bytes)
         }
-    } catch (_: Exception) { false }
+        } catch (_: Exception) { false }
+    }
 
     private fun runPendingTasks() {
         val tasks = readTasks()
