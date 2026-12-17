@@ -62,6 +62,7 @@ class MainActivity : Activity() {
     private var speech: TextToSpeech? = null
     private var speechReady = false
     private var lastReply = ""
+    private var recognitionLanguage = "zh-CN"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -438,7 +439,7 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == micPermissionRequest) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) launchRecognizer()
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) chooseVoiceLanguage()
             else statusText.text = "未获得麦克风权限，语音输入不可用。"
         }
     }
@@ -446,15 +447,23 @@ class MainActivity : Activity() {
     private fun startVoiceInput() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), micPermissionRequest)
-        } else launchRecognizer()
+        } else chooseVoiceLanguage()
+    }
+
+    private fun chooseVoiceLanguage() {
+        AlertDialog.Builder(this).setTitle("选择语音识别语言")
+            .setItems(arrayOf("中文", "English")) { _, which ->
+                recognitionLanguage = if (which == 0) "zh-CN" else "en-US"
+                launchRecognizer()
+            }.setNegativeButton("取消", null).show()
     }
 
     private fun launchRecognizer() {
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "请开始说话")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, recognitionLanguage)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, if (recognitionLanguage == "zh-CN") "请开始说话" else "Please speak")
             }
             startActivityForResult(intent, voiceRequest)
         } catch (_: Exception) {
