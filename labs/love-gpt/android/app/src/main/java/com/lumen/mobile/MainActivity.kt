@@ -474,6 +474,8 @@ class MainActivity : Activity() {
     private fun speakText(value: String) {
         if (value.isBlank()) { statusText.text = "没有可朗读的文字。"; return }
         if (!speechReady) { statusText.text = "系统语音引擎尚未准备好。"; return }
+        val language = if (value.any { it in '\u4e00'..'\u9fff' }) Locale.SIMPLIFIED_CHINESE else Locale.US
+        speech?.language = language
         speech?.speak(value, TextToSpeech.QUEUE_FLUSH, null, "lumen-speech")
         statusText.text = "正在使用系统语音引擎朗读。"
     }
