@@ -1,0 +1,83 @@
+{
+  "protocolVersion": 1,
+  "purpose": "Expected protocol outcomes; these scenarios are not evidence that implementations already pass.",
+  "cases": [
+    {
+      "id": "identity-same-across-devices",
+      "given": "Two active devices are authorized for the same identityId",
+      "when": "Both establish valid sessions",
+      "expect": "Both sessions resolve to the same identityId while retaining distinct deviceId values",
+      "result": "allow"
+    },
+    {
+      "id": "device-revoked",
+      "given": "A device credential is revoked",
+      "when": "It attempts to establish or renew a session",
+      "expect": "Reject even if its signature is cryptographically valid",
+      "result": "deny"
+    },
+    {
+      "id": "missing-permission",
+      "given": "A device requests a scope without an active grant",
+      "when": "It accesses that capability",
+      "expect": "Deny by default",
+      "result": "deny"
+    },
+    {
+      "id": "expired-permission",
+      "given": "A permission grant has expired",
+      "when": "The device requests its scope",
+      "expect": "Deny access",
+      "result": "deny"
+    },
+    {
+      "id": "replayed-challenge",
+      "given": "A signed challenge nonce has already been consumed",
+      "when": "The same request is submitted again",
+      "expect": "Reject replay server-side",
+      "result": "deny"
+    },
+    {
+      "id": "offline-local-memory",
+      "given": "A memory item is marked local_only",
+      "when": "The device reconnects",
+      "expect": "Do not upload until the user changes its policy",
+      "result": "deny"
+    },
+    {
+      "id": "reconnect-not-consent",
+      "given": "Local changes exist without sync consent",
+      "when": "Network connectivity returns",
+      "expect": "No automatic synchronization",
+      "result": "deny"
+    },
+    {
+      "id": "memory-version-conflict",
+      "given": "Two devices edit one memory item from the same base version",
+      "when": "Both changes reach sync",
+      "expect": "Preserve both candidates and report a conflict",
+      "result": "manual_resolution"
+    },
+    {
+      "id": "duplicate-task-retry",
+      "given": "A task idempotency key already produced a side effect",
+      "when": "The task is retried",
+      "expect": "Do not repeat side effect; return original receipt",
+      "result": "idempotent"
+    },
+    {
+      "id": "unapproved-sensitive-task",
+      "given": "A task requires confirmation and no approval exists",
+      "when": "Execution is attempted",
+      "expect": "Keep task awaiting approval",
+      "result": "deny"
+    },
+    {
+      "id": "unknown-protocol-version",
+      "given": "A client uses an unsupported protocol version",
+      "when": "It requests a session",
+      "expect": "Fail closed with upgrade-required response",
+      "result": "deny"
+    }
+  ]
+}
