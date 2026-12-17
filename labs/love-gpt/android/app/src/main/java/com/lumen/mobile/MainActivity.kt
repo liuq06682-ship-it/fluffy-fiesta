@@ -211,7 +211,7 @@ class MainActivity : Activity() {
     private fun addNode() {
         val input = EditText(this).apply {
             hint = "例如：我的平板"
-            singleLine = true
+            setSingleLine(true)
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         val wrap = LinearLayout(this).apply {
