@@ -78,7 +78,7 @@ class MainActivity : Activity() {
         }
         header.addView(label("LOVE GPT  ·  LUMEN", 12, Color.rgb(184, 201, 255), true))
         header.addView(label("你的设备控制台", 27, Color.WHITE, true).apply { setPadding(0, dp(10), 0, dp(5)) })
-        header.addView(label("多设备节点与数据保护  /  预览版本 0.7.0", 13, Color.rgb(214, 222, 241), false))
+        header.addView(label("统一身份与连续性核心  /  3.0.0-alpha01", 13, Color.rgb(214, 222, 241), false))
         root.addView(header, matchWidth())
 
         root.addView(sectionTitle("运行概览", "设备与连接状态"))
@@ -323,7 +323,7 @@ class MainActivity : Activity() {
     private fun buildBackup(): JSONObject = JSONObject().apply {
         put("format", "LUMEN_LOCAL_BACKUP")
         put("schemaVersion", 1)
-        put("appVersion", "0.7.0")
+        put("appVersion", "3.0.0-alpha01")
         put("createdAt", System.currentTimeMillis())
         put("identityFingerprint", currentIdentityFingerprint())
         put("registeredNodes", readNodes())
