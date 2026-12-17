@@ -139,6 +139,32 @@ internal object ContinuityProtocol {
         return null
     }
 
+    fun validateMemoryItem(item: MemoryItem): String? {
+        if (!validId(item.memoryId) || !validId(item.identityId)) return "memory identifiers invalid"
+        if (item.version <= 0L) return "memory version invalid"
+        if (item.ciphertextBase64.length !in 16..1_048_576) return "memory ciphertext invalid"
+        if (item.updatedAtEpochMs <= 0L) return "memory timestamp invalid"
+        return null
+    }
+
+    fun validateTask(task: Task): String? {
+        if (!validId(task.taskId) || !validId(task.identityId) || !validId(task.createdByDeviceId)) {
+            return "task identifiers invalid"
+        }
+        if (!validScope(task.taskType)) return "task type invalid"
+        if (task.idempotencyKey.length !in 16..128) return "idempotency key invalid"
+        if (task.requiredScopes.isEmpty() || task.requiredScopes.size > 32 ||
+            task.requiredScopes.any { !validScope(it) }) return "task scopes invalid"
+        return null
+    }
+
+    fun validateSyncCursor(cursor: SyncCursor): String? {
+        if (!validId(cursor.identityId) || !validId(cursor.deviceId)) return "sync cursor identifiers invalid"
+        if (cursor.cursor.isBlank() || cursor.cursor.length > 512) return "sync cursor value invalid"
+        if (cursor.updatedAtEpochMs <= 0L) return "sync cursor timestamp invalid"
+        return null
+    }
+
     fun authorize(
         identity: Identity,
         device: Device,
@@ -199,7 +225,9 @@ internal object ContinuityProtocol {
     }
 
     private fun validId(value: String): Boolean =
-        value.length in 1..128 && value.all { it.isLetterOrDigit() || it in "._:-" }
+        value.length in 1..128 && value.all {
+            it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it in "._:-"
+        }
 
     private fun validScope(value: String): Boolean =
         value.length in 2..96 && value[0] in 'a'..'z' &&
