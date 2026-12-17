@@ -1,55 +1,30 @@
-# Lumen Android · Phone Node 0.3
+# Lumen Android · Node Center Preview 0.6
 
-This is the third native Android prototype for the Lumen phone node. Android versionCode is 3 and versionName is 0.3.0. The package ID remains `com.lumen.mobile.v03` so it can coexist with the original 0.1 app and the already-installed 0.2 preview. It uses the separate package ID `com.lumen.mobile.v03` so it can be installed alongside the original 0.1 app without uninstalling it.
+Version 0.6.0 (versionCode 6); application ID: `com.lumen.mobile.v06`.
 
-## Included in 0.3
+## Visible changes
+- Introduces a multi-device node center.
+- Allows the user to register and remove up to 20 named device entries locally.
+- Each additional entry is explicitly marked **unpaired**; this release does not claim a real network connection.
+- Retains the local device identity, HTTPS reachability test, signed local task workflow, and task history from 0.5.
+- Uses a separate application ID so 0.3, 0.4, 0.5, and 0.6 can be installed side by side.
 
-- Creates or reuses an EC P-256 device key pair in Android Keystore.
-- Keeps the private key non-exportable through the platform keystore API.
-- Signs a fresh random challenge and verifies it locally.
-- Shows a short public-key fingerprint.
-- Adds a local task queue with a strict allow-list of task types.
-- Signs each demo task envelope with the device key.
-- Executes the local status task on a single background worker.
-- Stores up to 50 task records locally in app-private SharedPreferences.
-- Requests INTERNET and ACCESS_NETWORK_STATE only for a user-triggered HTTPS connectivity check; does not request microphone, camera, contacts, or location permissions.
-- Makes a manual HTTPS GET to Cloudflare's public trace endpoint after the user taps the connectivity button; it does not send local tasks, private keys, or memory.
+## Privacy and security
+- Device entries are stored only in this app's private SharedPreferences.
+- No contacts, location, camera, microphone, background listening, or new permissions are added.
+- No discovery of nearby devices, remote commands, cloud sync, or real pairing in this preview.
+- Real multi-device pairing will require a later authenticated handshake and backend or a mutually reachable local network path.
 
 ## Build
+Requires Android SDK 35, JDK 17, Gradle 8.9 or compatible AGP 8.7.3. Run `gradle assembleDebug`. APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Requirements:
-- Android Studio with Android SDK 35.
-- JDK 17.
-- Gradle 8.9 or compatible with Android Gradle Plugin 8.7.3.
+## Phone test
+1. Install alongside earlier versions.
+2. Open the new **设备节点** section.
+3. Register a tablet or computer by a display name.
+4. Confirm it is shown as **未配对 · 仅本机登记**.
+5. Delete the entry and confirm it disappears.
+6. Verify identity check, HTTPS test, and local task center still work.
 
-Open this directory as an Android project and run the app on an Android 8.0+ device or emulator.
-
-Command line:
-```bash
-gradle assembleDebug
-```
-
-The debug APK is generated at:
-`app/build/outputs/apk/debug/app-debug.apk`
-
-## Try it on your phone
-
-1. Open Lumen and tap **检查本机身份与签名**.
-2. Tap **添加一个本地演示任务**.
-3. Tap **执行待处理任务**.
-4. Confirm that the task appears as DONE and reports that it ran locally.
-
-## Important limitations
-
-This is still a connectivity-test prototype, not a Lumen backend or global network client. The HTTPS check only confirms access to a public connectivity endpoint. It does not connect to other devices, synchronize memory, call an AI model, listen in the background, or run a persistent background service. The task runner only accepts the built-in `LOCAL_STATUS` task; it does not execute arbitrary code or remote commands.
-
-Task records are stored in app-private preferences but are not encrypted in this version. Do not store passwords, verification codes, financial data, or sensitive personal content here. The task signature demonstrates that this app installation can use its device key; it does not prove a human user's identity. First-time enrollment with a trusted Lumen service and explicit device-owner approval will be required before device-to-device or AI-backend communication is added.
-
-The key is associated with this app installation; uninstalling the app or resetting device security may make the key unavailable. This prototype has not yet undergone an independent security audit.
-
-
-## Important: installing beside 0.1
-
-The original 0.1 APK was signed by a temporary GitHub Actions debug key. That signing private key was not retained, so a later build cannot be signed as an in-place update. The 0.3 preview uses the separate Android package ID `com.lumen.mobile.v03` and installs as **Lumen 0.3** beside earlier app installations. Its CI debug signing key is temporary, so this build is a side-by-side preview rather than a guaranteed in-place update. A stable signing key must be configured before future in-place upgrades. Keep 0.1 installed; its Android Keystore identity remains in that app installation. The 0.3 preview has its own separate Android Keystore identity. Do not uninstall 0.1 if you want to preserve its original key.
-
-This is a preservation workaround, not a migration of the original private key. The two apps do not share their private keys or app-private data.
+## Limitations
+This is a local prototype. Registering a device name does not connect to that device. Real pairing, secure multi-device communication, AI services, and cross-device collaboration are future milestones and will be labeled as available only after implemented and tested.

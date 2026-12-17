@@ -1,279 +1,462 @@
 package com.lumen.mobile
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URL
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.Signature
 import java.util.UUID
-import java.net.URL
-import javax.net.ssl.HttpsURLConnection
-import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import javax.net.ssl.HttpsURLConnection
 
-/**
- * Lumen Mobile 0.3: local task node with an explicit HTTPS connectivity check.
- * Tasks are a small allow-listed set; no arbitrary code execution or network access.
- */
 class MainActivity : Activity() {
     private val alias = "lumen.device.identity.v1"
     private val prefs by lazy { getSharedPreferences("lumen_node", Context.MODE_PRIVATE) }
-    private lateinit var status: TextView
-    private lateinit var taskView: TextView
-    private val worker: ExecutorService = Executors.newSingleThreadExecutor()
+    private val worker = Executors.newSingleThreadExecutor()
+    private val ink = Color.rgb(28, 39, 61)
+    private val muted = Color.rgb(105, 118, 140)
+    private val accent = Color.rgb(65, 100, 220)
+    private val green = Color.rgb(35, 145, 105)
+    private val page = Color.rgb(244, 247, 252)
+    private lateinit var identityValue: TextView
+    private lateinit var networkValue: TextView
+    private lateinit var taskSummary: TextView
+    private lateinit var taskList: LinearLayout
+    private lateinit var statusText: TextView
+    private lateinit var nodeList: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val title = TextView(this).apply {
-            text = "LOVE GPT · Lumen"
-            textSize = 26f
-            gravity = Gravity.CENTER
-        }
-        val intro = TextView(this).apply {
-            text = "手机节点 · 第二阶段\n\n本版本保留本机身份密钥和本地任务队列。新增手动 HTTPS 网络连通性检测；不会上传本地任务，也不申请麦克风、摄像头或定位权限。"
-            textSize = 16f
-            setPadding(0, 20, 0, 20)
-        }
-        val identityButton = Button(this).apply {
-            text = "检查本机身份与签名"
-            setOnClickListener { checkIdentity() }
-        }
-        val networkButton = Button(this).apply {
-            text = "测试互联网 HTTPS 连接"
-            setOnClickListener { testInternetConnection() }
-        }
-        val addTaskButton = Button(this).apply {
-            text = "添加一个本地演示任务"
-            setOnClickListener { addDemoTask() }
-        }
-        val runTaskButton = Button(this).apply {
-            text = "执行待处理任务"
-            setOnClickListener { runPendingTasks() }
-        }
-        status = TextView(this).apply {
-            textSize = 15f
-            setPadding(0, 16, 0, 12)
-        }
-        taskView = TextView(this).apply {
-            textSize = 14f
-            setPadding(0, 12, 0, 12)
-        }
-        val layout = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 36, 24, 24)
-            addView(title)
-            addView(intro)
-            addView(identityButton)
-            addView(networkButton)
-            addView(addTaskButton)
-            addView(runTaskButton)
-            addView(status)
-            addView(taskView)
+            setPadding(dp(18), dp(18), dp(18), dp(28))
+            setBackgroundColor(page)
         }
-        setContentView(ScrollView(this).apply { addView(layout) })
-        refreshUi()
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(22))
+            background = rounded(Color.rgb(25, 39, 72), 24)
+        }
+        header.addView(label("LOVE GPT  ·  LUMEN", 12, Color.rgb(184, 201, 255), true))
+        header.addView(label("你的设备控制台", 27, Color.WHITE, true).apply { setPadding(0, dp(10), 0, dp(5)) })
+        header.addView(label("多设备节点中心  /  预览版本 0.6.0", 13, Color.rgb(214, 222, 241), false))
+        root.addView(header, matchWidth())
+
+        root.addView(sectionTitle("运行概览", "设备与连接状态"))
+        val overview = card()
+        overview.addView(label("设备身份", 13, muted, true))
+        identityValue = label("尚未检查", 16, ink, true).apply { setPadding(0, dp(5), 0, dp(14)) }
+        overview.addView(identityValue)
+        overview.addView(separator())
+        overview.addView(label("网络状态", 13, muted, true).apply { setPadding(0, dp(12), 0, 0) })
+        networkValue = label("正在读取网络状态…", 15, ink, true).apply { setPadding(0, dp(5), 0, 0) }
+        overview.addView(networkValue)
+        root.addView(overview, matchWidth())
+
+        root.addView(sectionTitle("设备节点", "登记其他设备，为安全配对做准备"))
+        val nodesCard = card()
+        nodesCard.addView(label("本机是当前唯一已验证节点。其他设备登记后仍显示为未配对，直到未来版本完成真实握手。", 12, muted, false))
+        nodeList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        nodesCard.addView(nodeList)
+        nodesCard.addView(actionButton("登记一个设备节点", accent) { addNode() })
+        root.addView(nodesCard, matchWidth())
+
+        root.addView(sectionTitle("快捷操作", "所有操作由你主动触发"))
+        val actions = card()
+        actions.addView(actionButton("检查设备身份与签名", accent) { checkIdentity() })
+        actions.addView(actionButton("测试互联网 HTTPS 连接", Color.rgb(45, 125, 155)) { testInternetConnection() })
+        actions.addView(actionButton("添加本地演示任务", Color.rgb(75, 93, 130)) { addDemoTask() })
+        actions.addView(actionButton("执行待处理任务", green) { runPendingTasks() })
+        root.addView(actions, matchWidth())
+
+        root.addView(sectionTitle("任务中心", "仅执行本机允许的任务"))
+        val tasksCard = card()
+        taskSummary = label("待处理 0  ·  已完成 0  ·  已拒绝 0", 14, ink, true)
+        tasksCard.addView(taskSummary)
+        taskList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tasksCard.addView(taskList)
+        tasksCard.addView(Button(this).apply {
+            text = "清空本地任务记录"
+            setOnClickListener { confirmClearHistory() }
+        })
+        root.addView(tasksCard, matchWidth())
+
+        statusText = label("准备就绪。任务与记录仅保存在本机。", 13, muted, false)
+        statusText.setPadding(dp(4), dp(16), dp(4), dp(8))
+        root.addView(statusText)
+        root.addView(label(
+            "隐私说明：不在后台监听，不访问公共摄像头，不上传本地任务。网络检测仅在点击后进行。",
+            12, muted, false
+        ).apply { setPadding(dp(4), dp(8), dp(4), dp(4)) })
+
+        setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(page)
+            addView(root)
+        })
+        refreshDashboard()
+    }
+
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = rounded(Color.WHITE, 20)
+        setPadding(dp(18), dp(16), dp(18), dp(16))
+    }
+    private fun sectionTitle(title: String, sub: String): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(2), dp(20), dp(2), dp(10))
+        }
+        box.addView(label(title, 18, ink, true))
+        box.addView(label(sub, 12, muted, false).apply { setPadding(0, dp(3), 0, 0) })
+        return box
+    }
+    private fun actionButton(caption: String, color: Int, action: () -> Unit) =
+        Button(this).apply {
+            text = caption
+            isAllCaps = false
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            background = rounded(color, 14)
+            setOnClickListener { action() }
+            layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(8) }
+        }
+    private fun label(value: String, size: Int, color: Int, bold: Boolean) =
+        TextView(this).apply {
+            text = value
+            textSize = size.toFloat()
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        }
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+    }
+    private fun separator() = View(this).apply {
+        setBackgroundColor(Color.rgb(232, 236, 243))
+        layoutParams = LinearLayout.LayoutParams(-1, dp(1))
+    }
+    private fun matchWidth() = LinearLayout.LayoutParams(-1, -2)
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun readNodes(): JSONArray = try {
+        JSONArray(prefs.getString("registered_nodes", "[]") ?: "[]")
+    } catch (_: Exception) { JSONArray() }
+
+    private fun refreshNodes() {
+        if (!::nodeList.isInitialized) return
+        nodeList.removeAllViews()
+        val nodes = readNodes()
+        if (nodes.length() == 0) {
+            nodeList.addView(label("尚未登记其他设备。", 13, muted, false).apply {
+                setPadding(0, dp(12), 0, dp(12))
+            })
+            return
+        }
+        for (i in 0 until nodes.length()) {
+            val node = nodes.optJSONObject(i) ?: continue
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(10), 0, dp(10))
+            }
+            val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            info.addView(label(node.optString("name"), 14, ink, true))
+            info.addView(label("未配对 · 仅本机登记", 12, muted, false).apply { setPadding(0, dp(3), 0, 0) })
+            row.addView(info, LinearWeight(1f))
+            row.addView(Button(this).apply {
+                text = "删除"
+                setOnClickListener {
+                    val updated = readNodes()
+                    val rebuilt = JSONArray()
+                    for (j in 0 until updated.length()) {
+                        val item = updated.optJSONObject(j) ?: continue
+                        if (item.optString("id") != node.optString("id")) rebuilt.put(item)
+                    }
+                    prefs.edit().putString("registered_nodes", rebuilt.toString()).apply()
+                    refreshNodes()
+                    statusText.text = "已从本机节点列表移除该设备。"
+                }
+            })
+            nodeList.addView(row)
+            nodeList.addView(separator())
+        }
+    }
+
+    private fun LinearWeight(weight: Float): LinearLayout.LayoutParams =
+        LinearLayout.LayoutParams(0, -2, weight)
+
+    private fun addNode() {
+        val input = EditText(this).apply {
+            hint = "例如：我的平板"
+            setSingleLine(true)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        val wrap = LinearLayout(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(input, LinearLayout.LayoutParams(-1, -2))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("登记设备节点")
+            .setMessage("这里只保存设备名称和本机登记记录，不会连接或控制另一台设备。")
+            .setView(wrap)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("登记") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isBlank()) {
+                    statusText.text = "设备名称不能为空。"
+                    return@setPositiveButton
+                }
+                val nodes = readNodes()
+                if (nodes.length() >= 20) {
+                    statusText.text = "最多登记 20 个设备节点。"
+                    return@setPositiveButton
+                }
+                nodes.put(JSONObject().apply {
+                    put("id", UUID.randomUUID().toString())
+                    put("name", name.take(40))
+                    put("createdAt", System.currentTimeMillis())
+                    put("status", "UNPAIRED")
+                })
+                prefs.edit().putString("registered_nodes", nodes.toString()).apply()
+                refreshNodes()
+                statusText.text = "节点已登记，等待后续版本实现真实安全配对。"
+            }.show()
+    }
+
+    private fun currentNetworkDescription(): String {
+        return try {
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = manager.activeNetwork ?: return "未连接网络"
+        val caps = manager.getNetworkCapabilities(network) ?: return "网络状态未知"
+        val kind = when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "移动网络"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "以太网"
+            else -> "其他网络"
+        }
+        "$kind · " + if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+            "系统报告可访问互联网" else "未检测到互联网能力"
+        } catch (_: Exception) { "无法读取网络状态" }
+    }
+
+    private fun refreshDashboard() {
+        val tasks = readTasks()
+        var pending = 0; var done = 0; var rejected = 0
+        val records = ArrayList<JSONObject>()
+        for (i in 0 until tasks.length()) {
+            val item = tasks.optJSONObject(i) ?: continue
+            records.add(item)
+            when (item.optString("status")) {
+                "PENDING", "RUNNING" -> pending++
+                "DONE" -> done++
+                "REJECTED" -> rejected++
+            }
+        }
+        taskSummary.text = "待处理 $pending  ·  已完成 $done  ·  已拒绝 $rejected"
+        taskList.removeAllViews()
+        if (records.isEmpty()) {
+            taskList.addView(label("还没有任务。点击上方按钮添加一个本地演示任务。", 13, muted, false)
+                .apply { setPadding(0, dp(18), 0, dp(18)) })
+        } else {
+            records.asReversed().take(12).forEach { item ->
+                val state = item.optString("status", "UNKNOWN")
+                val color = when (state) {
+                    "DONE" -> green
+                    "REJECTED" -> Color.rgb(190, 70, 70)
+                    "PENDING", "RUNNING" -> accent
+                    else -> muted
+                }
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(0, dp(12), 0, dp(12))
+                }
+                row.addView(label("$state  ·  ${item.optString("id").take(8)}", 14, color, true))
+                val detail = item.optString("result").ifBlank { item.optString("payload", "本地任务") }
+                row.addView(label(detail, 12, muted, false).apply { setPadding(0, dp(4), 0, 0) })
+                taskList.addView(row)
+                taskList.addView(separator())
+            }
+            if (records.size > 12) taskList.addView(label("仅显示最近 12 条；本地最多保留 50 条。", 11, muted, false))
+        }
+        networkValue.text = currentNetworkDescription()
+        refreshNodes()
     }
 
     private fun testInternetConnection() {
-        status.text = "正在通过 HTTPS 检查互联网连接……"
+        statusText.text = "正在执行 HTTPS 连通性检测…"
         worker.execute {
             var connection: HttpsURLConnection? = null
             val message = try {
                 connection = (URL("https://www.cloudflare.com/cdn-cgi/trace").openConnection() as HttpsURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 8000
-                    readTimeout = 8000
+                    requestMethod = "GET"; connectTimeout = 8000; readTimeout = 8000
                     instanceFollowRedirects = false
                     setRequestProperty("Accept", "text/plain")
                     setRequestProperty("Cache-Control", "no-cache")
                 }
-                val code = connection.responseCode
-                if (code == HttpsURLConnection.HTTP_OK) {
-                    "HTTPS 连接成功。手机已能访问互联网检测服务。\n这不是 AI 服务连接，也没有上传本地任务或设备私钥。"
-                } else {
-                    "检测服务返回 HTTP $code。网络可能可用，但本次连通性检测未通过。"
-                }
-            } catch (error: Exception) {
-                "HTTPS 检测失败：${error.javaClass.simpleName}。请检查网络、VPN 或 DNS 后重试。"
-            } finally {
-                connection?.disconnect()
-            }
-            runOnUiThread { status.text = message }
+                if (connection.responseCode == HttpsURLConnection.HTTP_OK)
+                    "HTTPS 检测成功：手机可以访问公共检测服务。这不代表已连接 AI 服务。"
+                else "检测服务返回 HTTP ${connection.responseCode}；请稍后重试。"
+            } catch (e: Exception) {
+                "HTTPS 检测失败：${e.javaClass.simpleName}。请检查网络、VPN 或 DNS。"
+            } finally { connection?.disconnect() }
+            runOnUiThread { statusText.text = message; refreshDashboard() }
         }
     }
 
     private fun ensureIdentityKey() {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        if (keyStore.containsAlias(alias)) return
-
-        val generator = KeyPairGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_EC,
-            "AndroidKeyStore"
-        )
-        val spec = KeyGenParameterSpec.Builder(
-            alias,
-            KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
-        )
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (ks.containsAlias(alias)) return
+        val generator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore")
+        val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
             .setAlgorithmParameterSpec(java.security.spec.ECGenParameterSpec("secp256r1"))
             .setDigests(KeyProperties.DIGEST_SHA256)
-            .setUserAuthenticationRequired(false)
-            .build()
+            .setUserAuthenticationRequired(false).build()
         generator.initialize(spec)
         generator.generateKeyPair()
     }
-
     private fun signText(value: String): ByteArray {
         ensureIdentityKey()
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val privateKey = keyStore.getKey(alias, null) as java.security.PrivateKey
+        val key = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            .getKey(alias, null) as java.security.PrivateKey
         return Signature.getInstance("SHA256withECDSA").run {
-            initSign(privateKey)
-            update(value.toByteArray(Charsets.UTF_8))
-            sign()
+            initSign(key); update(value.toByteArray(Charsets.UTF_8)); sign()
         }
     }
-
     private fun checkIdentity() {
         try {
             ensureIdentityKey()
-            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            val certificate = keyStore.getCertificate(alias)
+            val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            val cert = ks.getCertificate(alias)
             val challenge = ByteArray(32).also { SecureRandom().nextBytes(it) }
             val signer = Signature.getInstance("SHA256withECDSA")
-            signer.initSign(keyStore.getKey(alias, null) as java.security.PrivateKey)
+            signer.initSign(ks.getKey(alias, null) as java.security.PrivateKey)
             signer.update(challenge)
             val signed = signer.sign()
             val verifier = Signature.getInstance("SHA256withECDSA")
-            verifier.initVerify(certificate.publicKey)
-            verifier.update(challenge)
+            verifier.initVerify(cert.publicKey); verifier.update(challenge)
             val valid = verifier.verify(signed)
-            val fingerprint = MessageDigest.getInstance("SHA-256")
-                .digest(certificate.publicKey.encoded)
-                .take(12)
-                .joinToString(":") { "%02X".format(it) }
-            status.text = if (valid) {
-                "身份状态：已就绪\n本地随机挑战签名：成功\n设备公钥指纹：\n$fingerprint\n私钥由 Android Keystore 管理。"
-            } else {
-                "身份验证失败，请停止使用并检查设备。"
-            }
-        } catch (error: Exception) {
-            status.text = "身份检查失败：${error.javaClass.simpleName}：${error.message ?: "无详细信息"}"
+            val fingerprint = MessageDigest.getInstance("SHA-256").digest(cert.publicKey.encoded)
+                .take(12).joinToString(":") { "%02X".format(it) }
+            identityValue.text = if (valid) "已验证 · 本机密钥正常\n指纹：$fingerprint" else "验证失败"
+            statusText.text = if (valid) "设备身份检查成功。私钥由 Android Keystore 管理。" else "身份验证失败，请停止使用并检查设备。"
+        } catch (e: Exception) {
+            identityValue.text = "检查失败"
+            statusText.text = "身份检查失败：${e.javaClass.simpleName}：${e.message ?: "无详细信息"}"
         }
     }
-
     private fun addDemoTask() {
         val id = UUID.randomUUID().toString()
         val created = System.currentTimeMillis()
         val payload = "Lumen local node ready"
         val canonical = "LOCAL_STATUS|$id|$created|$payload"
         try {
-            val signature = signText(canonical)
+            val sig = signText(canonical)
             val record = JSONObject().apply {
-                put("id", id)
-                put("type", "LOCAL_STATUS")
-                put("payload", payload)
-                put("createdAt", created)
-                put("status", "PENDING")
-                put("signature", signature.joinToString("") { "%02x".format(it) })
+                put("id", id); put("type", "LOCAL_STATUS"); put("payload", payload)
+                put("createdAt", created); put("status", "PENDING")
+                put("signature", sig.joinToString("") { "%02x".format(it) })
             }
-            val tasks = readTasks()
-            tasks.put(record)
-            saveTasks(tasks)
-            status.text = "已添加任务：${id.take(8)}\n任务签名已由本机身份密钥生成。"
-            refreshUi()
-        } catch (error: Exception) {
-            status.text = "添加任务失败：${error.javaClass.simpleName}：${error.message ?: "无详细信息"}"
+            val tasks = readTasks(); tasks.put(record); saveTasks(tasks)
+            statusText.text = "已添加本地任务；任务签名已生成。"
+            refreshDashboard()
+        } catch (e: Exception) {
+            statusText.text = "添加任务失败：${e.javaClass.simpleName}：${e.message ?: "无详细信息"}"
         }
+    }
+    private fun verifyTaskSignature(task: JSONObject): Boolean {
+        return try {
+        val id = task.getString("id"); val type = task.getString("type")
+        val created = task.getLong("createdAt"); val payload = task.getString("payload")
+        val hex = task.getString("signature")
+        if (type != "LOCAL_STATUS" || hex.isBlank() || hex.length % 2 != 0 ||
+            hex.any { it !in "0123456789abcdefABCDEF" }) return false
+        val bytes = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val publicKey = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            .getCertificate(alias)?.publicKey ?: return false
+        Signature.getInstance("SHA256withECDSA").run {
+            initVerify(publicKey); update("$type|$id|$created|$payload".toByteArray(Charsets.UTF_8)); verify(bytes)
+        }
+        } catch (_: Exception) { false }
     }
 
     private fun runPendingTasks() {
-        val snapshot = readTasks()
-        val pending = (0 until snapshot.length()).mapNotNull { index ->
-            snapshot.optJSONObject(index)?.takeIf { it.optString("status") == "PENDING" }
-        }
-        if (pending.isEmpty()) {
-            status.text = "目前没有待处理任务。"
-            refreshUi()
-            return
-        }
-
-        status.text = "正在本机执行 ${pending.size} 个任务……"
+        val tasks = readTasks()
+        val pending = (0 until tasks.length()).mapNotNull { tasks.optJSONObject(it) }
+            .filter { it.optString("status") == "PENDING" }
+        if (pending.isEmpty()) { statusText.text = "目前没有待处理任务。"; refreshDashboard(); return }
+        statusText.text = "正在验证任务签名并执行…"
         worker.execute {
+            var completed = 0; var rejected = 0
             pending.forEach { task ->
                 val id = task.optString("id")
-                updateTaskStatus(id, "RUNNING", "")
-                val result = try {
-                    // Strict allow-list: this prototype never evaluates user-supplied code.
-                    when (task.optString("type")) {
-                        "LOCAL_STATUS" -> "本机节点正常；本地任务引擎可用。"
-                        else -> "拒绝执行：未知任务类型。"
-                    }
-                } catch (error: Exception) {
-                    "任务失败：${error.javaClass.simpleName}"
+                if (!verifyTaskSignature(task)) {
+                    updateTaskStatus(id, "REJECTED", "签名验证失败或任务内容已改变，已拒绝执行。")
+                    rejected++
+                } else {
+                    updateTaskStatus(id, "RUNNING", "")
+                    updateTaskStatus(id, "DONE", "本机节点正常；签名验证通过；任务已在本机完成。")
+                    completed++
                 }
-                updateTaskStatus(id, "DONE", result)
             }
             runOnUiThread {
-                status.text = "本地任务执行完成。任务没有离开这台手机。"
-                refreshUi()
+                statusText.text = "任务处理完成：成功 $completed 个，拒绝 $rejected 个。"
+                refreshDashboard()
             }
         }
     }
-
-    private fun updateTaskStatus(id: String, newStatus: String, result: String) {
+    private fun updateTaskStatus(id: String, state: String, result: String) {
         val tasks = readTasks()
-        for (index in 0 until tasks.length()) {
-            val task = tasks.optJSONObject(index) ?: continue
-            if (task.optString("id") == id) {
-                task.put("status", newStatus)
-                if (result.isNotEmpty()) task.put("result", result)
+        for (i in 0 until tasks.length()) {
+            val item = tasks.optJSONObject(i) ?: continue
+            if (item.optString("id") == id) {
+                item.put("status", state)
+                if (result.isNotEmpty()) item.put("result", result)
                 break
             }
         }
         saveTasks(tasks)
     }
-
+    private fun confirmClearHistory() {
+        AlertDialog.Builder(this).setTitle("清空本地任务记录？")
+            .setMessage("这会删除本应用保存的任务历史，不会删除设备身份密钥。")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("清空") { _, _ ->
+                prefs.edit().remove("tasks").apply()
+                statusText.text = "本地任务记录已清空。设备身份密钥仍保留。"
+                refreshDashboard()
+            }.show()
+    }
     private fun readTasks(): JSONArray = try {
         JSONArray(prefs.getString("tasks", "[]") ?: "[]")
-    } catch (_: Exception) {
-        JSONArray()
-    }
-
+    } catch (_: Exception) { JSONArray() }
     private fun saveTasks(tasks: JSONArray) {
-        // Keep the latest 50 records to bound local storage.
         val bounded = JSONArray()
         val start = (tasks.length() - 50).coerceAtLeast(0)
-        for (index in start until tasks.length()) bounded.put(tasks.get(index))
+        for (i in start until tasks.length()) bounded.put(tasks.get(i))
         prefs.edit().putString("tasks", bounded.toString()).apply()
     }
-
-    private fun refreshUi() {
-        val tasks = readTasks()
-        val lines = (0 until tasks.length()).mapNotNull { index ->
-            val task = tasks.optJSONObject(index) ?: return@mapNotNull null
-            val id = task.optString("id").take(8)
-            val result = task.optString("result")
-            "${task.optString("status")} · $id" + if (result.isNotBlank()) "\n  $result" else ""
-        }
-        taskView.text = "本地任务记录（最多保留 50 条）\n" +
-            if (lines.isEmpty()) "暂无任务" else lines.reversed().joinToString("\n\n")
-    }
-
-    override fun onDestroy() {
-        worker.shutdownNow()
-        super.onDestroy()
-    }
+    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
 }
