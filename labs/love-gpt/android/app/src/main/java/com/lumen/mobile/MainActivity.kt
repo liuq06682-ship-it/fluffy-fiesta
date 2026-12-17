@@ -14,6 +14,7 @@ import android.security.keystore.KeyProperties
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -43,6 +44,7 @@ class MainActivity : Activity() {
     private lateinit var taskSummary: TextView
     private lateinit var taskList: LinearLayout
     private lateinit var statusText: TextView
+    private lateinit var nodeList: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,7 +60,7 @@ class MainActivity : Activity() {
         }
         header.addView(label("LOVE GPT  ·  LUMEN", 12, Color.rgb(184, 201, 255), true))
         header.addView(label("你的设备控制台", 27, Color.WHITE, true).apply { setPadding(0, dp(10), 0, dp(5)) })
-        header.addView(label("本地设备节点  /  预览版本 0.5.0", 13, Color.rgb(214, 222, 241), false))
+        header.addView(label("多设备节点中心  /  预览版本 0.6.0", 13, Color.rgb(214, 222, 241), false))
         root.addView(header, matchWidth())
 
         root.addView(sectionTitle("运行概览", "设备与连接状态"))
@@ -71,6 +73,14 @@ class MainActivity : Activity() {
         networkValue = label("正在读取网络状态…", 15, ink, true).apply { setPadding(0, dp(5), 0, 0) }
         overview.addView(networkValue)
         root.addView(overview, matchWidth())
+
+        root.addView(sectionTitle("设备节点", "登记其他设备，为安全配对做准备"))
+        val nodesCard = card()
+        nodesCard.addView(label("本机是当前唯一已验证节点。其他设备登记后仍显示为未配对，直到未来版本完成真实握手。", 12, muted, false))
+        nodeList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        nodesCard.addView(nodeList)
+        nodesCard.addView(actionButton("登记一个设备节点", accent) { addNode() })
+        root.addView(nodesCard, matchWidth())
 
         root.addView(sectionTitle("快捷操作", "所有操作由你主动触发"))
         val actions = card()
@@ -151,6 +161,91 @@ class MainActivity : Activity() {
     private fun matchWidth() = LinearLayout.LayoutParams(-1, -2)
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+    private fun readNodes(): JSONArray = try {
+        JSONArray(prefs.getString("registered_nodes", "[]") ?: "[]")
+    } catch (_: Exception) { JSONArray() }
+
+    private fun refreshNodes() {
+        if (!::nodeList.isInitialized) return
+        nodeList.removeAllViews()
+        val nodes = readNodes()
+        if (nodes.length() == 0) {
+            nodeList.addView(label("尚未登记其他设备。", 13, muted, false).apply {
+                setPadding(0, dp(12), 0, dp(12))
+            })
+            return
+        }
+        for (i in 0 until nodes.length()) {
+            val node = nodes.optJSONObject(i) ?: continue
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(10), 0, dp(10))
+            }
+            val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            info.addView(label(node.optString("name"), 14, ink, true))
+            info.addView(label("未配对 · 仅本机登记", 12, muted, false).apply { setPadding(0, dp(3), 0, 0) })
+            row.addView(info, LinearWeight(1f))
+            row.addView(Button(this).apply {
+                text = "删除"
+                setOnClickListener {
+                    val updated = readNodes()
+                    val rebuilt = JSONArray()
+                    for (j in 0 until updated.length()) {
+                        val item = updated.optJSONObject(j) ?: continue
+                        if (item.optString("id") != node.optString("id")) rebuilt.put(item)
+                    }
+                    prefs.edit().putString("registered_nodes", rebuilt.toString()).apply()
+                    refreshNodes()
+                    statusText.text = "已从本机节点列表移除该设备。"
+                }
+            })
+            nodeList.addView(row)
+            nodeList.addView(separator())
+        }
+    }
+
+    private fun LinearWeight(weight: Float): LinearLayout.LayoutParams =
+        LinearLayout.LayoutParams(0, -2, weight)
+
+    private fun addNode() {
+        val input = EditText(this).apply {
+            hint = "例如：我的平板"
+            singleLine = true
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        val wrap = LinearLayout(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(input, LinearLayout.LayoutParams(-1, -2))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("登记设备节点")
+            .setMessage("这里只保存设备名称和本机登记记录，不会连接或控制另一台设备。")
+            .setView(wrap)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("登记") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isBlank()) {
+                    statusText.text = "设备名称不能为空。"
+                    return@setPositiveButton
+                }
+                val nodes = readNodes()
+                if (nodes.length() >= 20) {
+                    statusText.text = "最多登记 20 个设备节点。"
+                    return@setPositiveButton
+                }
+                nodes.put(JSONObject().apply {
+                    put("id", UUID.randomUUID().toString())
+                    put("name", name.take(40))
+                    put("createdAt", System.currentTimeMillis())
+                    put("status", "UNPAIRED")
+                })
+                prefs.edit().putString("registered_nodes", nodes.toString()).apply()
+                refreshNodes()
+                statusText.text = "节点已登记，等待后续版本实现真实安全配对。"
+            }.show()
+    }
+
     private fun currentNetworkDescription(): String {
         return try {
         val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -207,6 +302,7 @@ class MainActivity : Activity() {
             if (records.size > 12) taskList.addView(label("仅显示最近 12 条；本地最多保留 50 条。", 11, muted, false))
         }
         networkValue.text = currentNetworkDescription()
+        refreshNodes()
     }
 
     private fun testInternetConnection() {
