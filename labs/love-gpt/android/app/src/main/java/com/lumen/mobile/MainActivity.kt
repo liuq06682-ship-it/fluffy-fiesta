@@ -119,6 +119,27 @@ class MainActivity : Activity() {
         })
         root.addView(tasksCard, matchWidth())
 
+        root.addView(sectionTitle("语音交流", "语音输入与自然语音播报"))
+        val voiceCard = card()
+        voiceCard.addView(label("点击语音输入后，系统会启动语音识别；Lumen 不会在后台持续监听。识别结果可编辑后再发送。", 12, muted, false))
+        voiceResult = label("语音识别结果和 AI 回复会显示在这里。", 14, ink, false).apply { setPadding(0, dp(12), 0, dp(12)) }
+        voiceCard.addView(voiceResult)
+        voiceInput = EditText(this).apply { hint = "输入文字，或使用语音识别……"; minLines = 2 }
+        voiceCard.addView(voiceInput, matchWidth())
+        voiceCard.addView(actionButton("开始语音输入", Color.rgb(45, 125, 155)) { startVoiceInput() })
+        voiceCard.addView(actionButton("朗读输入内容", green) { speakText(voiceInput.text.toString()) })
+        voiceCard.addView(actionButton("配置 AI 服务并发送", accent) { configureAndSend() })
+        root.addView(voiceCard, matchWidth())
+
+        root.addView(sectionTitle("隐私与权限", "麦克风只在主动点击时使用"))
+        val privacyCard = card()
+        privacyCard.addView(label("本版本不启用后台唤醒、不常驻录音。AI 对话内容会发送到你配置的 HTTPS 服务。联系人、位置和相机权限均不申请。", 12, muted, false))
+        privacyCard.addView(actionButton("查看麦克风权限", accent) {
+            val granted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            statusText.text = if (granted) "麦克风权限：已授权。" else "麦克风权限：未授权。点击语音输入时可申请。"
+        })
+        root.addView(privacyCard, matchWidth())
+
         root.addView(sectionTitle("数据保险箱", "备份和恢复由你手动控制"))
         val backupCard = card()
         backupCard.addView(label("备份包含设备节点和本地任务记录。设备身份私钥保存在 Android Keystore 中，不会导出；换设备恢复时，旧设备尚未执行的任务会被安全标记为拒绝，而不会绕过签名验证。", 12, muted, false))
