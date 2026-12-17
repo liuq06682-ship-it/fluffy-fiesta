@@ -155,4 +155,40 @@ class ContinuityProtocolTest {
         )
     }
 
+    @Test fun malformedMemoryItemIsRejected() {
+        val item = ContinuityProtocol.MemoryItem(
+            memoryId = "memory-1",
+            identityId = "lumen-main",
+            version = 0L,
+            ciphertextBase64 = "ciphertext-value-123",
+            syncPolicy = ContinuityProtocol.SyncPolicy.LOCAL_ONLY,
+            updatedAtEpochMs = 10L
+        )
+        assertEquals("memory version invalid", ContinuityProtocol.validateMemoryItem(item))
+    }
+
+    @Test fun taskRequiresIdempotencyAndScopes() {
+        val task = ContinuityProtocol.Task(
+            taskId = "task-2",
+            identityId = "lumen-main",
+            createdByDeviceId = "android-phone",
+            taskType = "chat.reply",
+            status = ContinuityProtocol.TaskStatus.DRAFT,
+            idempotencyKey = "short",
+            requiredScopes = emptySet()
+        )
+        assertEquals("idempotency key invalid", ContinuityProtocol.validateTask(task))
+    }
+
+    @Test fun invalidSyncCursorIsRejected() {
+        val cursor = ContinuityProtocol.SyncCursor(
+            identityId = "lumen-main",
+            deviceId = "android-phone",
+            cursor = " ",
+            updatedAtEpochMs = 10L,
+            consent = ContinuityProtocol.SyncConsent.NOT_GRANTED
+        )
+        assertEquals("sync cursor value invalid", ContinuityProtocol.validateSyncCursor(cursor))
+    }
+
 }
