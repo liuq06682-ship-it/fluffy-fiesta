@@ -1,55 +1,39 @@
-# Lumen Android · Phone Node 0.3
+# Lumen Android · Dashboard Preview 0.5
 
-This is the third native Android prototype for the Lumen phone node. Android versionCode is 3 and versionName is 0.3.0. The package ID remains `com.lumen.mobile.v03` so it can coexist with the original 0.1 app and the already-installed 0.2 preview. It uses the separate package ID `com.lumen.mobile.v03` so it can be installed alongside the original 0.1 app without uninstalling it.
+Version 0.5.0 (versionCode 5); application ID: `com.lumen.mobile.v05`.
 
-## Included in 0.3
+## Visible changes
+- Redesigned dashboard with grouped cards and a clear 0.5.0 label.
+- Device identity state and public-key fingerprint.
+- Current Android network transport/status (Wi-Fi, mobile, Ethernet, or other).
+- Manual HTTPS reachability test with a visible result.
+- Task center with pending/completed/rejected counts and recent task records.
+- Clear local task history with confirmation; the Android Keystore identity key is retained.
+- Separate package ID allows 0.5 to be installed beside earlier previews.
 
-- Creates or reuses an EC P-256 device key pair in Android Keystore.
-- Keeps the private key non-exportable through the platform keystore API.
-- Signs a fresh random challenge and verifies it locally.
-- Shows a short public-key fingerprint.
-- Adds a local task queue with a strict allow-list of task types.
-- Signs each demo task envelope with the device key.
-- Executes the local status task on a single background worker.
-- Stores up to 50 task records locally in app-private SharedPreferences.
-- Requests INTERNET and ACCESS_NETWORK_STATE only for a user-triggered HTTPS connectivity check; does not request microphone, camera, contacts, or location permissions.
-- Makes a manual HTTPS GET to Cloudflare's public trace endpoint after the user taps the connectivity button; it does not send local tasks, private keys, or memory.
+## Security and privacy
+- EC P-256 key remains in Android Keystore.
+- Local demo tasks are signed and verified before execution.
+- Only the built-in LOCAL_STATUS task is accepted; no arbitrary code or remote commands.
+- Up to 50 task records are stored in app-private SharedPreferences.
+- HTTPS checks run only after the user taps the button.
+- Permissions remain INTERNET and ACCESS_NETWORK_STATE only.
+- No microphone, camera, contacts, location, background listening, or persistent service.
 
 ## Build
+Requires Android SDK 35, JDK 17, Gradle 8.9 or compatible AGP 8.7.3. Run `gradle assembleDebug` here. APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Requirements:
-- Android Studio with Android SDK 35.
-- JDK 17.
-- Gradle 8.9 or compatible with Android Gradle Plugin 8.7.3.
+## Phone test
+1. Install alongside 0.3/0.4; do not uninstall the older versions.
+2. Confirm the new dashboard, cards, action buttons, and task center are visible.
+3. Run identity check and confirm the fingerprint appears.
+4. Confirm the network card reports the current transport.
+5. Add and execute a task; confirm counts and history update.
+6. Reopen the app to confirm history persists.
+7. Clear history and confirm the identity key still works.
+8. Optionally run the manual HTTPS check.
 
-Open this directory as an Android project and run the app on an Android 8.0+ device or emulator.
+## Limitations
+This is a local-device prototype, not a global assistant or production backend. It does not sync devices or memory, call an AI model, translate arbitrary text, listen in the background, access public cameras, or control third-party devices. The network card reports Android network capabilities; the HTTPS action tests reachability of one public endpoint. Task records are not encrypted in this preview. Do not store passwords, verification codes, financial data, or sensitive personal content here.
 
-Command line:
-```bash
-gradle assembleDebug
-```
-
-The debug APK is generated at:
-`app/build/outputs/apk/debug/app-debug.apk`
-
-## Try it on your phone
-
-1. Open Lumen and tap **检查本机身份与签名**.
-2. Tap **添加一个本地演示任务**.
-3. Tap **执行待处理任务**.
-4. Confirm that the task appears as DONE and reports that it ran locally.
-
-## Important limitations
-
-This is still a connectivity-test prototype, not a Lumen backend or global network client. The HTTPS check only confirms access to a public connectivity endpoint. It does not connect to other devices, synchronize memory, call an AI model, listen in the background, or run a persistent background service. The task runner only accepts the built-in `LOCAL_STATUS` task; it does not execute arbitrary code or remote commands.
-
-Task records are stored in app-private preferences but are not encrypted in this version. Do not store passwords, verification codes, financial data, or sensitive personal content here. The task signature demonstrates that this app installation can use its device key; it does not prove a human user's identity. First-time enrollment with a trusted Lumen service and explicit device-owner approval will be required before device-to-device or AI-backend communication is added.
-
-The key is associated with this app installation; uninstalling the app or resetting device security may make the key unavailable. This prototype has not yet undergone an independent security audit.
-
-
-## Important: installing beside 0.1
-
-The original 0.1 APK was signed by a temporary GitHub Actions debug key. That signing private key was not retained, so a later build cannot be signed as an in-place update. The 0.3 preview uses the separate Android package ID `com.lumen.mobile.v03` and installs as **Lumen 0.3** beside earlier app installations. Its CI debug signing key is temporary, so this build is a side-by-side preview rather than a guaranteed in-place update. A stable signing key must be configured before future in-place upgrades. Keep 0.1 installed; its Android Keystore identity remains in that app installation. The 0.3 preview has its own separate Android Keystore identity. Do not uninstall 0.1 if you want to preserve its original key.
-
-This is a preservation workaround, not a migration of the original private key. The two apps do not share their private keys or app-private data.
+The debug APK is a preview build, not a Play Store release. Keep previous versions until 0.5 has been tested.
