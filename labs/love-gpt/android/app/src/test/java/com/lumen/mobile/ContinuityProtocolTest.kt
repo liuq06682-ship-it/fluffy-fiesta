@@ -137,4 +137,22 @@ class ContinuityProtocolTest {
         assertTrue(ContinuityProtocol.canStartTask(task, true, setOf("message.send")))
         assertFalse(ContinuityProtocol.canStartTask(task, true, emptySet()))
     }
+    @Test fun futureGrantIsDenied() {
+        val futureGrant = grant.copy(grantedAtEpochMs = 60L)
+        val result = ContinuityProtocol.authorize(identity, device, session, futureGrant, "chat.read", 50L)
+        assertEquals(
+            ContinuityProtocol.AccessResult.Denied(ContinuityProtocol.AccessDenial.GRANT_NOT_YET_VALID),
+            result
+        )
+    }
+
+    @Test fun malformedIdentityIsDenied() {
+        val malformed = identity.copy(protocolVersion = 99)
+        val result = ContinuityProtocol.authorize(malformed, device, session, grant, "chat.read", 50L)
+        assertEquals(
+            ContinuityProtocol.AccessResult.Denied(ContinuityProtocol.AccessDenial.INVALID_PROTOCOL_DATA),
+            result
+        )
+    }
+
 }
