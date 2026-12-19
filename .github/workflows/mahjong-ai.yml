@@ -1,0 +1,26 @@
+name: Mahjong AI Alpha
+on:
+  push:
+    branches: ["mahjong/local-math-engine-alpha01"]
+    paths:
+      - "labs/mahjong-ai/**"
+      - ".github/workflows/mahjong-ai.yml"
+  pull_request:
+    paths:
+      - "labs/mahjong-ai/**"
+      - ".github/workflows/mahjong-ai.yml"
+
+jobs:
+  syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: node --check labs/mahjong-ai/engine.js
+      - name: Run Mahjong math tests
+        run: node labs/mahjong-ai/math-core.test.cjs
+      - name: Verify required app files
+        run: test -s labs/mahjong-ai/index.html && test -s labs/mahjong-ai/README.md
