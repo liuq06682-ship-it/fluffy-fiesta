@@ -1,14 +1,29 @@
 const assert=require('node:assert/strict');
-const {isWinning,countsOf}=require('./math-core.js');
-const ids=s=>s.split(' ').map(x=>x==='中'?27:Number(x));
+const {isWinning,countsOf,waits}=require('./math-core.js');
+const RED=27;
+const hand=(...ids)=>ids;
 const cases=[
- ['四组顺子加对子', '1 2 3 4 5 6 7 8 9 10 11 12 13 13', true],
- ['四组刻子加对子', '1 1 1 2 2 2 10 10 10 19 19 19 27 27', true],
- ['红中补缺成顺子', '1 3 4 5 6 7 8 9 10 11 12 13 13 27', true],
- ['红中补将牌', '1 2 3 4 5 6 7 8 9 10 11 12 13 27', true],
- ['不完整牌型', '1 2 3 4 5 6 7 8 9 10 11 12 13 14', false],
- ['跨花色不能组成顺子', '7 8 9 16 17 18 25 26 27 1 1 1 2 2', true]
+  ['四组顺子加一对',hand(0,1,2,3,4,5,9,10,11,18,19,20,8,8),0,true],
+  ['四组刻子加一对',hand(0,0,0,9,9,9,18,18,18,1,1,1,26,26),0,true],
+  ['红中补顺子中间牌',hand(0,2,3,4,5,9,10,11,18,19,20,8,8,RED),0,true],
+  ['红中补顺子边缘牌',hand(1,2,3,4,5,9,10,11,18,19,20,8,8,RED),0,true],
+  ['红中补将牌',hand(0,1,2,3,4,5,9,10,11,18,19,20,8,RED),0,true],
+  ['两张红中组成将牌',hand(0,1,2,3,4,5,9,10,11,18,19,20,RED,RED),0,true],
+  ['两张红中补一个刻子',hand(0,0,0,9,10,11,18,19,20,3,4,5,RED,RED),0,true],
+  ['红中不能跨花色凑顺子',hand(7,8,9,16,17,18,25,26,0,0,0,1,1,RED),0,false],
+  ['少一张牌不能胡',hand(0,1,2,3,4,5,9,10,11,18,19,20,8),0,false],
+  ['多一张牌不能胡',hand(0,1,2,3,4,5,9,10,11,18,19,20,8,8,7),0,false],
+  ['一组自家副露后其余三组加将',hand(0,1,2,9,10,11,18,19,20,8,8),1,true],
+  ['两组副露后其余两组加将',hand(0,1,2,9,10,11,8,8),2,true],
+  ['四组副露后只需一对',hand(8,8),4,true],
+  ['非法副露数量',hand(8,8),5,false]
 ];
-for(const [name,raw,expected] of cases){const got=isWinning(ids(raw));assert.equal(got,expected,name);}
-assert.throws(()=>countsOf([0,0,0,0,0]));
-console.log('Passed '+cases.length+' Mahjong hand tests plus tile-count validation.');
+for(const [name,ids,exposed,expected] of cases){
+  assert.equal(isWinning(ids,exposed),expected,name);
+}
+assert.throws(()=>countsOf([0,0,0,0,0]),/more than four/);
+assert.throws(()=>countsOf([28]),/invalid tile/);
+assert.equal(isWinning(hand(0,1,2,3,4,5,9,10,11,18,19,20,8,8),-1),false);
+const waitResult=waits(hand(0,1,2,3,4,5,9,10,11,18,19,20,8),Array(28).fill(4),0);
+assert.ok(waitResult.some(x=>x.id===8),'expected pair wait');
+console.log('Passed '+cases.length+' hand-shape cases plus tile validation and waits.');
