@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lumen.example/protocol/v1/lumen-protocol.schema.json",
+  "title": "Lumen Continuity Protocol v1",
+  "description": "Shared wire-contract building blocks for one Lumen identity across owner-authorized device homes.",
+  "type": "object",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "Identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identityId",
+        "protocolVersion",
+        "createdAt"
+      ],
+      "properties": {
+        "identityId": {
+          "$ref": "#/$defs/Id"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "displayLabel": {
+          "type": "string",
+          "maxLength": 80
+        }
+      }
+    },
+    "Device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deviceId",
+        "identityId",
+        "publicKey",
+        "keyAlgorithm",
+        "status",
+        "createdAt",
+        "lastSeenAt"
+      ],
+      "properties": {
+        "deviceId": {
+          "$ref": "#/$defs/Id"
+        },
+        "identityId": {
+          "$ref": "#/$defs/Id"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "platform": {
+          "enum": [
+            "android",
+            "ios",
+            "windows",
+            "macos",
+            "linux",
+            "web",
+            "tv",
+            "other"
+          ]
+        },
+        "publicKey": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 4096,
+          "contentEncoding": "base64"
+        },
+        "keyAlgorithm": {
+          "enum": [
+            "ES256"
+          ]
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "active",
+            "paused",
+            "revoked"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{1,63}$"
+          }
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "lastSeenAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "revokedAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      }
+    },
+    "Session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId",
+        "identityId",
+        "deviceId",
+        "issuedAt",
+        "expiresAt",
+        "scopes",
+        "status"
+      ],
+      "properties": {
+        "sessionId": {
+          "$ref": "#/$defs/Id"
+        },
+        "identityId": {
+          "$ref": "#/$defs/Id"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/Id"
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "scopes": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.:-]{1,95}$"
+          }
+        },
+        "status": {
+          "enum": [
+            "active",
+            "expired",
+            "revoked"
+          ]
+        },
+        "lastActivityAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      }
+    },
+    "PermissionGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grantId",
+        "identityId",
+        "deviceId",
+        "scope",
+        "decision",
+        "grantedAt"
+      ],
+      "properties": {
+        "grantId": {
+          "$ref": "#/$defs/Id"
+        },
+        "identityId": {
+          "$ref": "#/$defs/Id"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/Id"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 96,
+          "pattern": "^[a-z][a-z0-9_.:-]+$"
+        },
+        "decision": {
+          "enum": [
+            "allow",
+            "deny"
+          ]
+        },
+        "grantedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "revokedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "requiresPerActionConfirmation": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "MemoryItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memoryId",
+        "identityId",
+        "version",
+        "ciphertext",
+        "encryption",
+        "createdAt",
+        "updatedAt",
+        "syncPolicy"
+      ],
+      "properties": {
+        "memoryId": {
+          "$ref": "#/$defs/Id"
+        },
+        "identityId": {
+          "$ref": "#/$defs/Id"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ciphertext": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 1048576,
+          "contentEncoding": "base64"
+        },
+        "encryption": {
+          "const": "A256GCM"
+        },
+        "keyReference": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "syncPolicy": {
+          "enum": [
+            "local_only",
+            "ask_each_time",
+            "approved_sync"
+          ]
+        },
+        "tombstone": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "Task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "taskId",
+        "identityId",
+        "createdByDeviceId",
+        "taskType",
+        "status",
+        "createdAt",
+        "idempotencyKey",
+        "requiredScopes"
+      ],
+      "properties": {
+        "taskId": {
+          "$ref": "#/$defs/Id"
+        },
+        "identityId": {
+          "$ref": "#/$defs/Id"
+        },
+        "createdByDeviceId": {
+          "$ref": "#/$defs/Id"
+        },
+        "assignedDeviceId": {
+          "$ref": "#/$defs/Id"
+        },
+        "taskType": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{1,63}$"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "awaiting_approval",
+            "queued_local",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "requiredScopes": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "maxLength": 96
+          }
+        },
+        "payloadCiphertext": {
+          "type": "string",
+          "maxLength": 1048576,
+          "contentEncoding": "base64"
+        },
+        "resultCiphertext": {
+          "type": "string",
+          "maxLength": 1048576,
+          "contentEncoding": "base64"
+        },
+        "requiresUserConfirmation": {
+          "type": "boolean",
+          "default": true
+        },
+        "errorCode": {
+          "type": "string",
+          "maxLength": 80
+        }
+      }
+    },
+    "SyncCursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identityId",
+        "deviceId",
+        "cursor",
+        "updatedAt",
+        "syncConsent"
+      ],
+      "properties": {
+        "identityId": {
+          "$ref": "#/$defs/Id"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/Id"
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "syncConsent": {
+          "enum": [
+            "not_granted",
+            "granted",
+            "paused"
+          ]
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Identity"
+    },
+    {
+      "$ref": "#/$defs/Device"
+    },
+    {
+      "$ref": "#/$defs/Session"
+    },
+    {
+      "$ref": "#/$defs/PermissionGrant"
+    },
+    {
+      "$ref": "#/$defs/MemoryItem"
+    },
+    {
+      "$ref": "#/$defs/Task"
+    },
+    {
+      "$ref": "#/$defs/SyncCursor"
+    }
+  ]
+}

@@ -109,3 +109,10 @@ Lumen 是仓库中“随身记忆盒子”方向的工作代号。它是软件�
 ## 运行
 
 使用现代浏览器打开对应 HTML 页面。便携加密原型需 HTTPS 或 localhost 环境提供 Web Crypto API；无需第三方 JavaScript 依赖。
+
+
+## Lumen 3.0：一个身份，多个居所
+
+3.0 目标架构与分阶段验收标准见 [LUMEN-3.0-ROADMAP.md](./LUMEN-3.0-ROADMAP.md)，最高设计原则见 [LUMEN-CORE-CHARTER.md](./LUMEN-CORE-CHARTER.md)。
+
+第一版跨设备连续性协议位于 [protocol/v1/](./protocol/v1/)，包括机器可读 schema、身份/设备/会话/权限/记忆/任务/同步游标的数据契约，以及预期安全行为测试案例。当前是协议草案，尚未代表云端服务部署或跨设备功能完成。
