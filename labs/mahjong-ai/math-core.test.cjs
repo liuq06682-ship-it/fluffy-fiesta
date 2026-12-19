@@ -26,5 +26,5 @@ assert.throws(()=>countsOf([0,0,0,0,0]),/more than four/);
 assert.throws(()=>countsOf([28]),/invalid tile/);
 assert.equal(isWinning(hand(0,1,2,3,4,5,9,10,11,18,19,20,8,8),-1),false);
 const waitResult=waits(hand(0,1,2,3,4,5,9,10,11,18,19,20,8),Array(28).fill(4),0);
-assert.ok(waitResult.some(x=>x.id===8),'expected pair wait');
+assert.ok(waitResult.some(x=>x.id===8),'expected pair wait');\nassert.throws(()=>waits(hand(0),Array(27).fill(4),0),/remainingCounts/);\nassert.throws(()=>waits(hand(0),Array(28).fill(5),0),/remainingCounts/);
 console.log('Passed '+cases.length+' hand-shape cases plus tile validation and waits.');
