@@ -1,0 +1,30 @@
+(()=>{'use strict';
+const names=['一','二','三','四','五','六','七','八','九'];
+const tiles=Array.from({length:27},(_,i)=>({id:i,label:names[i%9]+['万','筒','条'][Math.floor(i/9)],suit:['万','筒','条'][Math.floor(i/9)],rank:i%9+1})).concat([{id:27,label:'红中',suit:'赖子',rank:0}]);
+const hand=[],discards={上家:[],对家:[],下家:[]},melds=[];
+const $=id=>document.getElementById(id),label=id=>tiles[id].label;
+function countOf(a){const c=Array(28).fill(0);a.forEach(x=>c[x]++);return c}
+function meldable(src,jokers,need,memo){const key=src.join(',')+'|'+jokers+'|'+need;if(memo.has(key))return memo.get(key);let i=src.findIndex(x=>x>0);if(i<0){const ok=jokers===need*3;memo.set(key,ok);return ok}if(need<=0){memo.set(key,false);return false}
+let c=src[i],take=Math.min(3,c),miss=3-take;if(miss<=jokers){let a=src.slice();a[i]-=take;if(meldable(a,jokers-miss,need-1,memo)){memo.set(key,true);return true}}
+if(i<27&&i%9<=6){let a=src.slice(),miss2=0;for(let k=0;k<3;k++){let p=i+k;if(a[p]>0)a[p]--;else miss2++}if(miss2<=jokers&&meldable(a,jokers-miss2,need-1,memo)){memo.set(key,true);return true}}
+memo.set(key,false);return false}
+function winning(counts,exposed=0){let c=counts.slice(0,27),j=counts[27],need=4-exposed;if(need<0||c.reduce((a,b)=>a+b,0)+j!==need*3+2)return false;
+for(let i=0;i<27;i++){if(c[i]>=2){let a=c.slice();a[i]-=2;if(meldable(a,j,need,new Map()))return true}if(c[i]>=1&&j>=1){let a=c.slice();a[i]--;if(meldable(a,j-1,need,new Map()))return true}}
+if(j>=2&&meldable(c,j-2,need,new Map()))return true;return false}
+function knownCounts(){let c=countOf(hand);Object.values(discards).flat().forEach(x=>c[x]++);melds.forEach(m=>c[m.tile]+=m.kind==='明杠'?4:3);return c}
+function remaining(){const c=knownCounts();return c.map((n,i)=>Math.max(0,4-n))}
+function waits(for13,exposed=0){let c=countOf(for13),r=remaining(),out=[];for(let i=0;i<28;i++){if(r[i]<=0)continue;c[i]++;if(winning(c,exposed))out.push({id:i,left:r[i]});c[i]--}return out}
+function tileButton(id,cls=''){let b=document.createElement('button');b.className='tile '+(id===27?'red ':'')+cls;b.innerHTML=label(id);return b}
+function render(){let h=$('myHand');h.innerHTML='';if(!hand.length)h.innerHTML='<span class="empty">还没有录入手牌</span>';hand.forEach((id,k)=>{let b=tileButton(id);b.title='点击移除';b.onclick=()=>{hand.splice(k,1);render()};h.append(b)});$('handCount').textContent=hand.length+' 张';let p=$('players');p.innerHTML='';Object.entries(discards).forEach(([who,arr])=>{let d=document.createElement('div');d.className='player';let t=document.createElement('h3');t.textContent=who+' · '+arr.length+' 张出牌';d.append(t);let row=document.createElement('div');row.className='discard';arr.forEach((id,k)=>{let b=tileButton(id);b.onclick=()=>{arr.splice(k,1);render()};row.append(b)});d.append(row);p.append(d)});$('melds').textContent=melds.length?melds.map(m=>m.player+' '+m.kind+' '+label(m.tile)).join('；'):'暂无公开碰杠记录'}
+function picker(){let p=$('tilePicker');tiles.forEach(t=>{let b=tileButton(t.id);b.innerHTML=t.label+'<small>'+ (t.id===27?'万能赖子':t.suit)+'</small>';b.onclick=()=>{let c=countOf(hand);if(c[t.id]>=4){alert('该牌已录入4张，不能再添加。');return}if(hand.length>=18){alert('手牌数量异常，请检查录入。');return}hand.push(t.id);render()};p.append(b)});tiles.forEach(t=>{let o=document.createElement('option');o.value=t.id;o.textContent=t.label;$('meldTile').append(o)})}
+function analyze(){const e=$('analysis');if(![13,14,11,10,8,7,5,4,2,1,0].includes(hand.length)){e.innerHTML='<span class="danger">当前手牌 '+hand.length+' 张。请检查是否录入完整；有碰杠时手牌张数会相应减少。</span>';return}
+const c=knownCounts(),r=remaining(),ex=melds.filter(m=>m.player==='我').length;
+let lines=[];if(hand.length%3===1){let w=waits(hand,ex),total=w.reduce((s,x)=>s+x.left,0);lines.push('<strong>当前听牌分析</strong><br>听牌 '+w.length+' 种，理论可见剩余 '+total+' 张。');lines.push(w.length?w.map(x=>label(x.id)+'（'+x.left+'张）').join('、'):'暂未识别到可胡牌张');}
+else if(hand.length%3===2){let options=[];hand.forEach((id,k)=>{let a=hand.slice();a.splice(k,1);let w=waits(a,ex),outs=w.reduce((s,x)=>s+x.left,0);options.push({id,w,outs})});let best=Math.max(...options.map(x=>x.outs));lines.push('<strong>逐张舍牌比较</strong>');lines.push(options.map(x=>'<span class="stat">'+label(x.id)+' → '+x.w.length+'种听牌 / '+x.outs+'张有效牌</span>').join(''));lines.push('<br>按可见剩余有效牌数量，优先考虑：<strong>'+[...new Set(options.filter(x=>x.outs===best).map(x=>label(x.id)))].join('、')+'</strong>（'+best+'张）。');}
+else lines.push('手牌数量与标准摸打节奏不匹配。若有碰杠，请确认录入的是手中实际牌张数。');
+let unknown= r.reduce((a,b)=>a+b,0);lines.push('<p class="hint">当前已知 '+(112-unknown)+' 张；未见牌 '+unknown+' 张。红中按万能赖子参与胡牌判定。未知对手手牌仍可能持有这些牌，因此“剩余”是未公开牌数，不等于保证能摸到。</p>');e.innerHTML=lines.join('<br>')}
+$('undo').onclick=()=>{hand.pop();render()};$('clearHand').onclick=()=>{hand.length=0;render()};$('analyze').onclick=analyze;$('addMeld').onclick=()=>{melds.push({player:$('meldPlayer').value,kind:$('meldKind').value,tile:Number($('meldTile').value)});render()};$('resetAll').onclick=()=>{if(!confirm('清空本局全部录入？'))return;hand.length=0;Object.values(discards).forEach(a=>a.length=0);melds.length=0;$('analysis').innerHTML='等待录入。';$('winCheck').innerHTML='等待本局结果。';render()};
+$('player').onchange=()=>{};$('tilePicker').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let id=tiles.find(t=>b.textContent.startsWith(t.label))?.id;if(id!==undefined)discards[$('player').value].push(id);render()});
+$('confirmResult').onclick=()=>{let who=$('winner').value,type=$('winType').value,out=$('winCheck');if(!who){out.textContent='请先选择实际胡牌者或流局。';return}let engine='资料不足，未能独立验证';if(who==='我'){engine=winning(countOf(hand),melds.filter(m=>m.player==='我').length)?'数学引擎判定：当前手牌符合基础胡牌结构':'数学引擎判定：当前手牌不符合基础胡牌结构'}else if(who==='流局')engine='流局由用户确认；数学引擎无法仅凭公开牌记录证明无人能胡';out.innerHTML='<strong>用户记录：</strong>'+who+' · '+type+'<br><strong>引擎复核：</strong>'+engine+'<br><span class="hint">双判断状态：'+(who==='我'&&engine.includes('不符合')?'不一致，待复核':'已记录；核验范围已注明')+'</span>';$('history').textContent='本局结果：'+who+'（'+type+'）；'+engine};
+picker();render();
+})();
